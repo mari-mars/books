@@ -1,4 +1,4 @@
-// Self-Employed Books moved to /books/. This retires the old offline worker at the site root.
+// Self-Employed Books moved to /books/; the root is now a page linking both apps. This retires the old offline worker at the site root.
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {

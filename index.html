@@ -3,13 +3,57 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Self-Employed Books</title>
-<link rel="canonical" href="https://lilico.academy/books/">
+<title>Lilico Academy apps</title>
+<meta name="description" content="Free bookkeeping apps by Lilico Accounting Corporation: Self-Employed Books and Columnar.">
+<meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="favicon.ico">
-<meta http-equiv="refresh" content="0; url=books/">
-<script>location.replace('books/' + location.search + location.hash);</script>
+<script>
+  // Home-screen icons added before Dec 2026 open this address. Send them straight to the app they installed.
+  if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) location.replace('books/');
+</script>
+<style>
+  :root { --red:#D30900; --ink:#111111; --ink-2:#555555; --rule:#E6E6E6; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background:#FFFFFF; color:var(--ink); }
+  header { border-top:6px solid var(--red); padding:40px 20px 8px; max-width:880px; margin:0 auto; }
+  .brand { font-weight:700; letter-spacing:.02em; color:var(--red); text-transform:uppercase; font-size:13px; }
+  h1 { font-size:32px; line-height:1.2; margin:8px 0 6px; }
+  .lead { color:var(--ink-2); margin:0; }
+  main { max-width:880px; margin:0 auto; padding:24px 20px 48px; display:grid; gap:18px; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); }
+  a.card { display:flex; gap:16px; align-items:flex-start; padding:20px; border:1.5px solid var(--rule); border-radius:16px; color:inherit; text-decoration:none; transition:border-color .15s, box-shadow .15s; }
+  a.card:hover, a.card:focus-visible { border-color:var(--red); box-shadow:0 6px 20px rgba(0,0,0,.06); outline:none; }
+  a.card img { width:56px; height:56px; border-radius:12px; flex:none; }
+  h2 { font-size:19px; margin:0 0 4px; }
+  p { margin:0; color:var(--ink-2); }
+  .go { display:inline-block; margin-top:12px; font-weight:600; color:var(--red); }
+  footer { max-width:880px; margin:0 auto; padding:0 20px 40px; color:var(--ink-2); font-size:14px; }
+  footer a { color:var(--ink); }
+</style>
 </head>
-<body style="font-family:Comfortaa,system-ui,sans-serif;background:#EFEDE8;color:#2b2b2b;text-align:center;padding:48px 16px">
-<p>Self-Employed Books has moved to <a href="books/">lilico.academy/books</a>.</p>
+<body>
+<header>
+  <div class="brand">Lilico Academy</div>
+  <h1>Bookkeeping apps</h1>
+  <p class="lead">Free tools from Lilico Accounting Corporation. They run in your browser, and your data stays on your device.</p>
+</header>
+<main>
+  <a class="card" href="books/">
+    <img src="books/icon-192.png" alt="">
+    <div>
+      <h2>Self-Employed Books</h2>
+      <p>Turn your bank and card statements into one clear report of income, expenses and profit for the year.</p>
+      <span class="go">Open Self-Employed Books →</span>
+    </div>
+  </a>
+  <a class="card" href="columnar/">
+    <img src="columnar/icon-192.png" alt="">
+    <div>
+      <h2>Columnar</h2>
+      <p>Read any Beancount ledger as a trial balance, balance sheet and profit and loss.</p>
+      <span class="go">Open Columnar →</span>
+    </div>
+  </a>
+</main>
+<footer>By <a href="https://lilico.ca/">Lilico Accounting Corporation</a></footer>
 </body>
 </html>

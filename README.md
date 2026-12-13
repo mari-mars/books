@@ -1,6 +1,10 @@
-# Self-Employed Books
+# Lilico Academy apps
 
-Bookkeeping app for self-employed Canadians by Lilico Accounting Corporation.
+Bookkeeping apps by Lilico Accounting Corporation, served at https://lilico.academy/.
 
-The app lives in the `books/` folder and is served at https://lilico.academy/books/.
-The site root redirects there. `sw.js` at the root only retires the old offline worker.
+- `books/`: Self-Employed Books, at https://lilico.academy/books/
+- `columnar/`: Columnar (Beancount reports), at https://lilico.academy/columnar/
+- `index.html`: the main page linking both. Home-screen icons added before the move open Self-Employed Books.
+- `sw.js` at the root only retires the old offline worker from when the app lived at the root.
+
+Each app keeps its own `sw.js`. Bump its VERSION when you upload a new `index.html`.

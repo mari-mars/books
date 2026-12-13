@@ -1,0 +1,3033 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Columnar</title>
+<meta name="description" content="Read any Beancount ledger as a trial balance, balance sheet and profit and loss.">
+<meta name="theme-color" content="#FAFBF8">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="shortcut icon" href="favicon.ico">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+</head><body>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
+
+<style>
+/* ---------------------------------------------------------------- tokens */
+:root{
+  --paper:#FAFBF8; --surface:#FFFFFF; --surface-2:#F3F6F2; --sunk:#EEF2ED;
+  --ink:#141B18; --ink-2:#4A554F; --ink-3:#7C867F;
+  --rule:#E2E7E1; --rule-strong:#C4CCC5;
+  --accent:#2E6A4E; --accent-ink:#FFFFFF; --accent-soft:#E7F0E9;
+  --credit:#9A3B32; --credit-soft:#F7EAE8;
+  --warn:#9A6714; --warn-soft:#F8EFDF;
+  --shadow:0 1px 2px rgba(20,27,24,.06), 0 12px 32px rgba(20,27,24,.10);
+  --sans:"IBM Plex Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --serif:"IBM Plex Serif",ui-serif,Georgia,"Times New Roman",serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#0F1412; --surface:#151B18; --surface-2:#1B221E; --sunk:#111714;
+    --ink:#E7EDE8; --ink-2:#A2AEA6; --ink-3:#76817A;
+    --rule:#252D28; --rule-strong:#3A443E;
+    --accent:#74C295; --accent-ink:#0F1412; --accent-soft:#1B2A22;
+    --credit:#E4907F; --credit-soft:#2C1D1A;
+    --warn:#D6A455; --warn-soft:#2B2317;
+    --shadow:0 1px 2px rgba(0,0,0,.5), 0 16px 40px rgba(0,0,0,.55);
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0F1412; --surface:#151B18; --surface-2:#1B221E; --sunk:#111714;
+  --ink:#E7EDE8; --ink-2:#A2AEA6; --ink-3:#76817A;
+  --rule:#252D28; --rule-strong:#3A443E;
+  --accent:#74C295; --accent-ink:#0F1412; --accent-soft:#1B2A22;
+  --credit:#E4907F; --credit-soft:#2C1D1A;
+  --warn:#D6A455; --warn-soft:#2B2317;
+  --shadow:0 1px 2px rgba(0,0,0,.5), 0 16px 40px rgba(0,0,0,.55);
+}
+
+/* ---------------------------------------------------------------- base */
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--sans); font-size:14px; line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+
+/* ---------------------------------------------------------------- masthead */
+.masthead{
+  border-bottom:1px solid var(--rule); background:var(--surface);
+  padding:18px 24px 0; position:sticky; top:0; z-index:30;
+}
+.mast-top{display:flex;align-items:flex-start;gap:24px;flex-wrap:wrap}
+.brand{display:flex;flex-direction:column;gap:1px;min-width:0}
+.brand h1{
+  font-family:var(--serif); font-weight:600; font-size:23px; letter-spacing:-.01em;
+  margin:0; line-height:1.1;
+}
+.brand .sub{font-size:12px;color:var(--ink-3);letter-spacing:.04em;text-transform:uppercase}
+.mast-right{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+.filechip{
+  display:flex;align-items:center;gap:10px;border:1px solid var(--rule-strong);
+  border-radius:6px;padding:6px 8px 6px 12px;background:var(--surface-2);max-width:min(46vw,440px);
+}
+.filechip .fname{font-family:var(--mono);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.filechip .fmeta{font-size:11.5px;color:var(--ink-3);white-space:nowrap}
+
+.btn{
+  border:1px solid var(--rule-strong); border-radius:6px; padding:6px 12px;
+  font-size:13px; font-weight:500; background:var(--surface); transition:background .12s,border-color .12s;
+}
+.btn:hover{background:var(--surface-2);border-color:var(--ink-3)}
+.btn-primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn-primary:hover{background:var(--accent);filter:brightness(1.08)}
+.btn-flag{border-color:var(--warn);color:var(--warn);background:var(--warn-soft)}
+.btn-flag:hover{background:var(--warn-soft);filter:brightness(1.04)}
+.btn-ok{color:var(--ink-3)}
+
+/* ---------------------------------------------------------------- tabs */
+.tabs{display:flex;gap:2px;margin-top:16px}
+.tab{
+  padding:10px 16px 11px; font-size:13.5px; font-weight:500; color:var(--ink-2);
+  border-bottom:2px solid transparent; margin-bottom:-1px; white-space:nowrap;
+}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+
+/* ---------------------------------------------------------------- toolbar */
+.toolbar{
+  display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+  padding:10px 24px; border-bottom:1px solid var(--rule); background:var(--sunk);
+  position:sticky; top:var(--mast-h,132px); z-index:25;
+}
+.field{display:flex;align-items:center;gap:7px}
+.field label{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3);font-weight:500}
+.field input[type="date"]{
+  font-family:var(--mono);font-size:12.5px;padding:4px 7px;border:1px solid var(--rule-strong);
+  border-radius:5px;background:var(--surface);color:var(--ink);color-scheme:light dark;
+}
+.seg{display:flex;border:1px solid var(--rule-strong);border-radius:6px;overflow:hidden;background:var(--surface)}
+.seg button{padding:4px 11px;font-size:12.5px;color:var(--ink-2)}
+.seg button+button{border-left:1px solid var(--rule-strong)}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.tool-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.btn-sm{padding:4px 11px;font-size:12.5px}
+.menuwrap{position:relative}
+.menu{
+  position:absolute;right:0;top:calc(100% + 6px);z-index:35;min-width:186px;
+  background:var(--surface);border:1px solid var(--rule-strong);border-radius:7px;
+  box-shadow:var(--shadow);padding:4px;display:flex;flex-direction:column;
+}
+.menu button{padding:7px 10px;text-align:left;font-size:13px;border-radius:5px}
+.menu button:hover{background:var(--accent-soft);color:var(--accent)}
+.menu button:disabled{opacity:.5;cursor:default}
+.menu button:disabled:hover{background:none;color:inherit}
+.menu-label{
+  font-size:9.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--ink-3);
+  font-weight:600;padding:8px 10px 3px;
+}
+.menu-label:first-child{padding-top:4px}
+.menu-note{
+  font-size:11px;color:var(--ink-3);padding:7px 10px 4px;margin-top:4px;
+  border-top:1px solid var(--rule);line-height:1.45;
+}
+.menu-note:empty{display:none}
+.menu-note.bad{color:var(--credit)}
+.linkbtn{font-size:12.5px;color:var(--ink-2);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--rule-strong)}
+.linkbtn:hover{color:var(--accent);text-decoration-color:var(--accent)}
+
+/* ---------------------------------------------------------------- report */
+.sheet{padding:26px 24px 96px;max-width:1120px}
+.rpt-head{margin-bottom:20px}
+.rpt-head h2{font-family:var(--serif);font-size:22px;font-weight:600;margin:0 0 2px;letter-spacing:-.01em}
+.rpt-head .period{font-size:12.5px;color:var(--ink-3);font-family:var(--mono)}
+
+table.rpt{width:100%;border-collapse:collapse;min-width:440px;table-layout:fixed}
+.tablewrap{overflow-x:auto;max-width:100%}
+.tablewrap + .tablewrap{margin-top:30px}
+.boxno{display:inline-block;min-width:17px;color:var(--ink-3);font-weight:600}
+.rowhint{color:var(--ink-3);font-size:11.5px}
+table.rpt th.numh{width:150px}
+table.rpt th{
+  font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--ink-3);
+  font-weight:600;text-align:right;padding:0 0 7px;border-bottom:1px solid var(--rule-strong);
+}
+table.rpt th.acct{text-align:left}
+.rpt td{padding:0;border-bottom:1px solid var(--rule)}
+.rpt tr.section>td{
+  padding-top:22px;font-family:var(--serif);font-size:13px;font-weight:600;
+  letter-spacing:.02em;text-transform:uppercase;border-bottom:1px solid var(--rule-strong);
+  padding-bottom:5px;
+}
+.rpt tr.total>td{border-bottom:none;border-top:1px solid var(--rule-strong);padding-top:0}
+.rpt tr.grand>td{border-top:2px solid var(--ink);border-bottom:none}
+
+.arow{display:flex;align-items:stretch;width:100%;text-align:left;padding:0}
+.aname{
+  flex:1;min-width:0;display:flex;align-items:center;gap:5px;padding:5px 12px 5px 0;
+  padding-left:calc(10px + var(--d,0) * var(--ind,17px));
+  font-family:var(--mono);font-size:13px;
+}
+.aname .seg-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.twisty{
+  width:15px;height:15px;flex:none;display:grid;place-items:center;color:var(--ink-3);
+  font-size:9px;transition:transform .14s;
+}
+.twisty.open{transform:rotate(90deg)}
+.twisty.leaf{visibility:hidden}
+.depth-0 .seg-name{font-weight:600}
+.aname.parent .seg-name{color:var(--ink)}
+.aname.leafname .seg-name{color:var(--ink-2)}
+
+.amtcell{width:150px;flex:none;text-align:right;padding:0}
+.amt{
+  display:block;width:100%;padding:5px 0 5px 12px;text-align:right;
+  font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:13px;
+  border-radius:3px;transition:background .1s,color .1s;
+}
+.amt.zero{color:var(--ink-3)}
+.amt.neg{color:var(--credit)}
+.amt.clickable:hover{background:var(--accent-soft);color:var(--accent)}
+.amt.clickable:hover .u{text-decoration:underline;text-underline-offset:2px}
+.amt.strong{font-weight:600}
+.altccy{display:block;font-size:11px;color:var(--ink-3);padding-right:0}
+.rowbtn{display:contents}
+tr.rowhover:hover .aname{background:var(--surface-2)}
+.tot-label{padding:6px 12px 6px 0;font-size:12.5px;font-weight:600;letter-spacing:.02em}
+.check-ok{color:var(--accent);font-size:12px}
+.check-bad{color:var(--credit);font-size:12px;font-weight:600}
+
+/* ---------------------------------------------------------------- empty / drop */
+.empty{max-width:640px;padding:64px 24px}
+.empty h2{font-family:var(--serif);font-size:28px;font-weight:600;margin:0 0 10px;text-wrap:balance}
+.empty p{color:var(--ink-2);margin:0 0 18px;max-width:60ch}
+.empty .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.empty .note{font-size:12.5px;color:var(--ink-3);margin-top:26px;padding-top:16px;border-top:1px solid var(--rule)}
+.dropzone{
+  position:fixed;inset:0;z-index:100;background:color-mix(in srgb,var(--paper) 88%,transparent);
+  display:none;place-items:center;
+}
+.dropzone.on{display:grid}
+.dropzone .inner{
+  border:2px dashed var(--accent);border-radius:12px;padding:44px 60px;background:var(--surface);
+  font-family:var(--serif);font-size:19px;color:var(--accent);
+}
+
+/* ---------------------------------------------------------------- drawer */
+.scrim{position:fixed;inset:0;background:rgba(10,14,12,.34);z-index:40;opacity:0;pointer-events:none;transition:opacity .18s}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{
+  position:fixed;top:0;right:0;bottom:0;width:min(680px,94vw);background:var(--surface);
+  border-left:1px solid var(--rule-strong);box-shadow:var(--shadow);z-index:50;
+  transform:translateX(100%);transition:transform .22s cubic-bezier(.4,0,.2,1);
+  display:flex;flex-direction:column;
+}
+.drawer.on{transform:none}
+.drawer-head{padding:18px 20px 14px;border-bottom:1px solid var(--rule);flex:none}
+.drawer-head .eyebrow{font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--ink-3);font-weight:600}
+.drawer-head h3{font-family:var(--mono);font-size:15px;font-weight:500;margin:4px 0 0;word-break:break-all}
+.drawer-sum{display:flex;gap:22px;margin-top:12px;flex-wrap:wrap}
+.drawer-sum div{display:flex;flex-direction:column}
+.drawer-sum .k{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);font-weight:600}
+.drawer-sum .v{font-family:var(--mono);font-size:15px;font-variant-numeric:tabular-nums}
+.drawer-close{position:absolute;top:14px;right:14px;width:28px;height:28px;border-radius:5px;display:grid;place-items:center;color:var(--ink-3);font-size:17px}
+.drawer-close:hover{background:var(--surface-2);color:var(--ink)}
+.drawer-body{overflow-y:auto;flex:1;padding:0 0 40px}
+
+.jrow{width:100%;text-align:left;display:grid;grid-template-columns:82px 1fr 108px 108px;gap:10px;
+  padding:8px 20px;border-bottom:1px solid var(--rule);align-items:baseline}
+.jrow:hover{background:var(--surface-2)}
+.jrow .jdate{font-family:var(--mono);font-size:12px;color:var(--ink-3)}
+.jrow .jdesc{min-width:0;font-size:13px}
+.jrow .jpayee{font-weight:500}
+.jrow .jnarr{color:var(--ink-2)}
+.jrow .jacct{font-family:var(--mono);font-size:11px;color:var(--ink-3);display:block;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jrow .jamt,.jrow .jrun{font-family:var(--mono);font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums}
+.jrow .jrun{color:var(--ink-3)}
+.jrow .neg{color:var(--credit)}
+.jhead{display:grid;grid-template-columns:82px 1fr 108px 108px;gap:10px;padding:9px 20px;
+  font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);font-weight:600;
+  border-bottom:1px solid var(--rule-strong);position:sticky;top:0;background:var(--surface);z-index:2}
+.jhead .r{text-align:right}
+.jhead .jsort{font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit;font-weight:inherit;
+  padding:0;border:0;background:none;cursor:pointer;display:flex;align-items:center;gap:4px;width:100%;text-align:left}
+.jhead .jsort.r{justify-content:flex-end}
+.jhead .jsort:hover{color:var(--ink)}
+.jhead .jsort.on{color:var(--accent)}
+.jhead .car{font-size:8px;line-height:1}
+.jrow mark{background:var(--accent-soft);color:var(--accent);border-radius:2px;padding:0 1px}
+.jsearch{display:flex;align-items:center;gap:6px;margin-top:12px}
+.jsearch input{flex:1;min-width:0;font-family:var(--sans);font-size:13px;padding:6px 9px;
+  border:1px solid var(--rule-strong);border-radius:6px;background:var(--surface);color:var(--ink)}
+.jsearch input::placeholder{color:var(--ink-3)}
+.jsearch input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+.jclear{font-size:12.5px;color:var(--ink-3);padding:5px 7px;border-radius:5px}
+.jclear:hover{color:var(--ink);background:var(--surface-2)}
+.jmatch{font-size:12px;color:var(--ink-3);margin-top:7px}
+.jmatch:empty{display:none}
+.jmatch b{color:var(--accent);font-weight:600;font-family:var(--mono)}
+.src{padding:12px 20px 16px;background:var(--sunk);border-bottom:1px solid var(--rule)}
+.src pre{margin:0;font-family:var(--mono);font-size:12px;line-height:1.65;white-space:pre-wrap;word-break:break-word;color:var(--ink-2)}
+.src .k-date{color:var(--accent);font-weight:500}
+.src .k-str{color:var(--ink)}
+.src .k-acct{color:var(--ink)}
+.src .k-num{color:var(--credit)}
+.src .k-meta{color:var(--ink-3)}
+.src .k-tag{color:var(--warn)}
+.srcmeta{font-size:11px;color:var(--ink-3);margin-bottom:7px;font-family:var(--mono)}
+
+/* ---------------------------------------------------------------- issues */
+.issues{padding:22px 24px 80px;max-width:900px}
+.issue{border:1px solid var(--rule);border-left:3px solid var(--warn);border-radius:5px;padding:11px 14px;margin-bottom:9px;background:var(--surface)}
+.issue.err{border-left-color:var(--credit)}
+.issue .h{font-size:12.5px;font-weight:600;margin-bottom:3px}
+.issue .d{font-family:var(--mono);font-size:12px;color:var(--ink-2);word-break:break-word}
+.allclear{color:var(--ink-2);font-size:14px}
+.allclear strong{color:var(--accent)}
+
+.edit{margin-top:12px;padding-top:12px;border-top:1px solid var(--rule)}
+.ehead{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);font-weight:600;margin-bottom:6px}
+.erow{display:grid;grid-template-columns:1fr 118px;gap:10px;align-items:center;margin-bottom:5px}
+.erow .eamt{font-family:var(--mono);font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums;order:2}
+.erow .eamt.neg{color:var(--credit)}
+.einput{font-family:var(--mono);font-size:12.5px;padding:5px 7px;border:1px solid var(--rule-strong);border-radius:5px;
+  background:var(--surface);color:var(--ink);width:100%;min-width:0}
+.etax{font-size:12.5px;padding:5px 7px;border:1px solid var(--rule-strong);border-radius:5px;
+  background:var(--surface);color:var(--ink);width:100%;max-width:100%}
+.etaxinfo{font-size:12px;color:var(--ink-2);margin-top:5px;font-family:var(--mono)}
+.einput.changed{border-color:var(--accent);background:var(--accent-soft)}
+.einput.bad{border-color:var(--credit);background:var(--credit-soft)}
+.eall{display:flex;gap:7px;align-items:flex-start;font-size:12.5px;color:var(--ink-2);margin:8px 0 2px}
+.eall input{margin-top:3px}
+.eact{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
+.eact .btn:disabled{opacity:.45;cursor:default;filter:none}
+.emsg{font-size:12px;color:var(--ink-3)}
+.emsg.bad{color:var(--credit)}
+.ehint{font-size:11.5px;color:var(--ink-3);margin:8px 0 0}
+.srcnote{font-size:12px;color:var(--ink-3);margin-top:10px}
+.drawernote{margin-top:10px;font-size:12.5px;color:var(--accent);background:var(--accent-soft);border-radius:5px;padding:6px 10px}
+.drawernote:empty{display:none}
+.editbar{display:flex;align-items:center;gap:8px;border:1px solid var(--accent);background:var(--accent-soft);
+  border-radius:6px;padding:4px 6px 4px 11px}
+.editbar .ecount{font-size:12.5px;color:var(--accent);font-weight:600;white-space:nowrap}
+.editbar .enote{font-size:11.5px;color:var(--ink-2);max-width:260px}
+.editbar .enote.bad{color:var(--credit)}
+.chg{width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:22px}
+.chg th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);padding:0 8px 6px 0;border-bottom:1px solid var(--rule-strong)}
+.chg td{padding:6px 8px 6px 0;border-bottom:1px solid var(--rule);font-family:var(--mono);font-size:12px;vertical-align:top;word-break:break-word}
+.hint{font-size:12px;color:var(--ink-3);margin-top:14px;font-style:italic;font-family:var(--serif)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ---------------------------------------------------------------- print */
+@media screen{ #printroot{display:none} }
+@media print{
+  /* force the light palette: a dark screen theme must not print as dark */
+  :root, :root[data-theme="dark"], :root:not([data-theme="light"]){
+    --paper:#FFF; --surface:#FFF; --surface-2:#FFF; --sunk:#FFF;
+    --ink:#000; --ink-2:#222; --ink-3:#555;
+    --rule:#C9C9C9; --rule-strong:#555; --accent:#000; --credit:#000;
+  }
+  @page{ margin:16mm 14mm; }
+  body{ background:#FFF; color:#000; font-size:10.5pt; }
+  .masthead, .toolbar, .dropzone, .scrim, .drawer, #main{ display:none !important; }
+  #printroot{ display:block; }
+
+  .printdoc{ break-inside:auto; }
+  .printdoc + .printdoc{ break-before:page; }
+  .ph-ent{
+    font-family:var(--serif); font-size:15pt; font-weight:600; letter-spacing:-.01em;
+    padding-bottom:6px; margin-bottom:14px; border-bottom:1.5px solid #000;
+  }
+  .printdoc .rpt-head{ margin-bottom:12px; }
+  .printdoc .rpt-head h2{ font-size:13pt; margin:0 0 1px; }
+  .printdoc .period{ font-size:9pt; color:#333; }
+  .printdoc .hint{ display:none; }
+  .printdoc .tablewrap{ overflow:visible; }
+  .printdoc table.rpt{ min-width:0; width:100%; }
+  .printdoc thead{ display:table-header-group; }
+  .printdoc tr{ break-inside:avoid; }
+  .printdoc .rpt tr.section > td{ padding-top:14px; font-size:9.5pt; }
+  .printdoc .aname, .printdoc .amt{ font-size:9.5pt; }
+  .printdoc .twisty{ display:none; }
+  .printdoc .aname{ padding-left:calc(4px + var(--d,0) * 13px); }
+  .printdoc .amt.clickable{ pointer-events:none; }
+  .printdoc .amt .u{ text-decoration:none; }
+  .printdoc .amt.neg, .printdoc .check-ok, .printdoc .check-bad{ color:#000; }
+  .printdoc .amtcell{ width:118px; }
+  .printdoc .check-bad{ font-weight:700; }
+  .pf{
+    margin-top:16px; padding-top:7px; border-top:1px solid #C9C9C9;
+    font-size:8pt; color:#555; display:flex; justify-content:space-between; gap:16px;
+  }
+}
+@media (max-width:720px){
+  :root{--ind:11px}
+  /* four tabs no longer fit a phone: let the row scroll instead of the page */
+  .tabs{overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none}
+  table.rpt.wide3{min-width:430px}   /* 3 amount columns: scroll rather than crush the name */
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{padding:10px 11px 11px;font-size:13px}
+  .amtcell{width:96px}
+  table.rpt th.numh{width:96px}
+  table.rpt{min-width:330px}
+  .aname,.amt{font-size:12px}
+  .rpt tr.section>td{font-size:12px}
+  .sheet{padding:20px 14px 80px}
+  .masthead,.toolbar{padding-left:14px;padding-right:14px}
+  .jrow,.jhead{grid-template-columns:70px 1fr 92px;}
+  .jrow .jrun,.jhead .runh{display:none}
+}
+</style>
+
+<div class="masthead" id="masthead">
+  <div class="mast-top">
+    <div class="brand">
+      <h1>Columnar</h1>
+      <span class="sub">Beancount reports</span>
+    </div>
+    <div class="mast-right">
+      <div class="filechip" id="filechip" hidden>
+        <span class="fname" id="fname">—</span>
+        <span class="fmeta" id="fmeta"></span>
+      </div>
+      <div class="editbar" id="editbar" hidden>
+        <span class="ecount" id="editCount"></span>
+        <span class="enote" id="editNote"></span>
+        <button class="btn btn-sm" id="undoBtn">Undo</button>
+        <button class="btn btn-sm btn-primary" id="saveLedgerBtn">Save ledger</button>
+      </div>
+      <button class="btn btn-flag" id="issuesBtn" hidden></button>
+      <button class="btn" id="themeBtn" title="Switch theme">Theme</button>
+      <button class="btn btn-primary" id="openBtn">Open ledger</button>
+      <input type="file" id="fileInput" accept=".beancount,.bean,.txt,text/plain" hidden>
+    </div>
+  </div>
+  <div class="tabs" role="tablist" id="tabs" hidden>
+    <button class="tab" role="tab" data-tab="tb" aria-selected="true">Trial balance</button>
+    <button class="tab" role="tab" data-tab="bs" aria-selected="false">Balance sheet</button>
+    <button class="tab" role="tab" data-tab="pl" aria-selected="false">Profit &amp; loss</button>
+    <button class="tab" role="tab" data-tab="tax" aria-selected="false">Sales tax</button>
+  </div>
+</div>
+
+<div class="toolbar" id="toolbar" hidden>
+  <div class="field">
+    <label for="dFrom">From</label>
+    <input type="date" id="dFrom">
+  </div>
+  <div class="field">
+    <label for="dTo">To</label>
+    <input type="date" id="dTo">
+  </div>
+  <button class="linkbtn" id="resetRange">Full range</button>
+  <div class="field" id="taxField" hidden>
+    <label>Tax</label>
+    <div class="seg" id="taxSeg">
+      <button data-tax="gst" aria-pressed="true">GST/HST</button>
+      <button data-tax="prov" aria-pressed="false">Provincial</button>
+    </div>
+  </div>
+  <div class="tool-right">
+    <button class="linkbtn" id="expandAll">Expand all</button>
+    <button class="linkbtn" id="collapseAll">Collapse all</button>
+    <div class="menuwrap">
+      <button class="btn btn-sm" id="saveBtn" aria-haspopup="true" aria-expanded="false">Save</button>
+      <div class="menu" id="saveMenu" hidden>
+        <div class="menu-label">Print</div>
+        <button data-print="one"
+                title="If nothing happens, open this page in its own tab and print from there.">This report</button>
+        <button data-print="all"
+                title="Trial balance, balance sheet and profit &amp; loss, one to a page.">The three statements</button>
+        <div class="menu-label">PDF</div>
+        <button data-save="pdf-one">This report</button>
+        <button data-save="pdf-all">The three statements</button>
+        <div class="menu-label">Spreadsheet</div>
+        <button data-save="csv-one">This report as CSV</button>
+        <div class="menu-note" id="saveNote"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<main id="main">
+  <div class="empty">
+    <h2>Read any Beancount ledger as proper statements.</h2>
+    <p>Point Columnar at a <code>.beancount</code> file and it builds a trial balance, a balance sheet and a profit &amp; loss from the postings. Accounts nest along their colon hierarchy, and every figure opens the transactions behind it — down to the original lines in your file.</p>
+    <div class="row">
+      <button class="btn btn-primary" id="openBtn2">Open a ledger file</button>
+      <button class="btn" id="sampleBtn">Try the sample</button>
+    </div>
+    <p class="note">Your file is read in the browser and never uploaded. Drag a file anywhere onto this page to load it.</p>
+  </div>
+</main>
+
+<div id="printroot"></div>
+
+<datalist id="acctList"></datalist>
+<div class="dropzone" id="dropzone"><div class="inner">Drop the ledger to open it</div></div>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true" aria-label="Transaction detail">
+  <div class="drawer-head">
+    <button class="drawer-close" id="drawerClose" aria-label="Close">&times;</button>
+    <span class="eyebrow" id="drawerEyebrow">Account</span>
+    <h3 id="drawerTitle">—</h3>
+    <div class="drawer-sum" id="drawerSum"></div>
+    <div class="jsearch" id="jsearch" hidden>
+      <input type="search" id="jq" placeholder="Search by name, description or account"
+             autocomplete="off" spellcheck="false" aria-label="Search entries in this account">
+      <button class="jclear" id="jclear" hidden>Clear</button>
+    </div>
+    <div class="jmatch" id="jmatch"></div>
+    <div class="drawernote" id="drawerNote"></div>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<script>
+"use strict";
+/* ============================================================ utilities */
+var M = 1000000;                                   // work in micro-units
+function toM(x){ return Math.round(x * M); }
+function fromM(m){ return m / M; }
+var NF = new Intl.NumberFormat('en-CA',{minimumFractionDigits:2,maximumFractionDigits:2});
+function fmt(m){ return NF.format(fromM(m)); }
+function esc(s){ return String(s).replace(/[&<>"]/g, function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+
+/* Arithmetic in amounts: beancount allows 3 * 4.50 etc. Hand-rolled so no eval. */
+function evalExpr(str){
+  var s = String(str).replace(/,/g,''), i = 0;
+  function ws(){ while(i < s.length && /\s/.test(s[i])) i++; }
+  function primary(){
+    ws();
+    if(s[i] === '('){ i++; var v = expr(); ws(); if(s[i] === ')') i++; return v; }
+    if(s[i] === '-'){ i++; return -primary(); }
+    if(s[i] === '+'){ i++; return primary(); }
+    var m = /^[0-9]*\.?[0-9]+([eE][-+]?[0-9]+)?/.exec(s.slice(i));
+    if(!m) throw new Error('expected a number');
+    i += m[0].length; return parseFloat(m[0]);
+  }
+  function term(){ var v = primary();
+    for(;;){ ws();
+      if(s[i] === '*'){ i++; v *= primary(); }
+      else if(s[i] === '/'){ i++; v /= primary(); }
+      else return v; } }
+  function expr(){ var v = term();
+    for(;;){ ws();
+      if(s[i] === '+'){ i++; v += term(); }
+      else if(s[i] === '-'){ i++; v -= term(); }
+      else return v; } }
+  var v = expr(); ws();
+  if(i < s.length) throw new Error('unexpected "' + s.slice(i) + '"');
+  return v;
+}
+
+var CCY = "[A-Z][A-Z0-9'._-]{0,22}";
+var DATE = /^(\d{4})[-/](\d{2})[-/](\d{2})\s+/;
+
+/* Split "12.50 CAD" / "3 * 4 USD" into {n, ccy} */
+function splitAmount(txt){
+  var t = txt.trim();
+  if(!t) return null;
+  var m = new RegExp('^(.*?)\\s*(' + CCY + ')$').exec(t);
+  if(!m) return null;
+  return { n: evalExpr(m[1]), ccy: m[2] };
+}
+
+/* Strings, tags and links off a transaction header line */
+function headerParts(rest){
+  var strs = [], tags = [], links = [], i = 0;
+  while(i < rest.length){
+    var c = rest[i];
+    if(c === '"'){
+      var out = '', j = i + 1;
+      while(j < rest.length){
+        if(rest[j] === '\\' && j + 1 < rest.length){ out += rest[j+1]; j += 2; continue; }
+        if(rest[j] === '"') break;
+        out += rest[j]; j++;
+      }
+      strs.push(out); i = j + 1;
+    } else if(c === '#'){
+      var mt = /^#([A-Za-z0-9\-_/.]+)/.exec(rest.slice(i));
+      if(mt){ tags.push(mt[1]); i += mt[0].length; } else i++;
+    } else if(c === '^'){
+      var ml = /^\^([A-Za-z0-9\-_/.]+)/.exec(rest.slice(i));
+      if(ml){ links.push(ml[1]); i += ml[0].length; } else i++;
+    } else if(c === ';'){ break; } else i++;
+  }
+  return { strs: strs, tags: tags, links: links };
+}
+
+/* ============================================================ parser */
+function parseLedger(text){
+  var lines = text.split(/\r?\n/);
+  var L = {
+    txns: [], opens: {}, closes: {}, balances: [], pads: [],
+    options: {}, errors: [], lines: lines
+  };
+  var cur = null, curKind = null;
+
+  function err(n, msg, detail){ L.errors.push({ line: n, msg: msg, detail: detail || '', kind: 'error' }); }
+
+  for(var li = 0; li < lines.length; li++){
+    var raw = lines[li], n = li + 1;
+    var line = raw.replace(/\s+$/,'');
+    if(!line.trim()){ continue; }
+    var bare = line.replace(/^\s*;.*$/,'');
+    if(!bare.trim()){ continue; }
+
+    /* indented: metadata or posting, belongs to the open directive */
+    if(/^[ \t]/.test(line)){
+      var body = line.replace(/^[ \t]+/,'');
+      if(body.startsWith(';')) continue;
+      var mm = /^([a-z][A-Za-z0-9_-]*):\s*(.*)$/.exec(body);
+      if(mm){ if(cur && cur.meta) cur.meta[mm[1]] = mm[2].replace(/^"|"$/g,''); continue; }
+      if(curKind !== 'txn' || !cur) continue;
+      var pb = body.replace(/\s+;.*$/,'');
+      var pm = /^(?:([!*&?%])\s+)?([A-Z][A-Za-z0-9:_\-']*)\s*(.*)$/.exec(pb);
+      if(!pm){ err(n, 'Could not read this posting', body); continue; }
+      var acct = pm[2], rest = (pm[3] || '').trim();
+      var cost = null, price = null, priceTotal = false;
+      var cm = /\{\{([^}]*)\}\}|\{([^}]*)\}/.exec(rest);
+      if(cm){ cost = { txt: (cm[1] !== undefined ? cm[1] : cm[2]), total: cm[1] !== undefined };
+              rest = rest.replace(cm[0], ' '); }
+      var qm = /@@\s*([^@]*)$|@\s*([^@]*)$/.exec(rest);
+      if(qm){ priceTotal = qm[1] !== undefined;
+              price = (qm[1] !== undefined ? qm[1] : qm[2]);
+              rest = rest.slice(0, qm.index); }
+      var units = null;
+      if(rest.trim()){
+        try { units = splitAmount(rest); }
+        catch(e){ err(n, 'Could not read the amount', body); continue; }
+        if(!units){ err(n, 'Amount is missing its currency', body); continue; }
+      }
+      var weight = null;
+      if(units){
+        weight = { n: units.n, ccy: units.ccy };
+        try{
+          if(cost && cost.txt.trim()){
+            var ca = splitAmount(cost.txt.split(',')[0]);
+            if(ca) weight = cost.total
+              ? { n: (units.n < 0 ? -1 : 1) * ca.n, ccy: ca.ccy }
+              : { n: units.n * ca.n, ccy: ca.ccy };
+          } else if(price && price.trim()){
+            var pa = splitAmount(price);
+            if(pa) weight = priceTotal
+              ? { n: (units.n < 0 ? -1 : 1) * pa.n, ccy: pa.ccy }
+              : { n: units.n * pa.n, ccy: pa.ccy };
+          }
+        } catch(e){ /* keep units as the weight */ }
+      }
+      cur.postings.push({
+        account: acct, units: units, weight: weight,
+        meta: {}, line: n, txn: cur
+      });
+      cur.endLine = n;
+      continue;
+    }
+
+    /* top level */
+    cur = null; curKind = null;
+    if(/^option\s/.test(line)){
+      var om = /^option\s+"([^"]*)"\s+"([^"]*)"/.exec(line);
+      if(om) L.options[om[1]] = om[2];
+      continue;
+    }
+    if(/^(include|plugin|pushtag|poptag|pushmeta|popmeta)\s/.test(line)){
+      if(/^include\s/.test(line))
+        L.errors.push({ line:n, msg:'Included file not loaded', kind:'warn',
+          detail:'Columnar reads one file at a time, so figures exclude ' + line.replace(/^include\s+/,'') });
+      continue;
+    }
+    var dm = DATE.exec(line);
+    if(!dm){ err(n, 'Line is not a directive', line.slice(0,90)); continue; }
+    var date = dm[1] + '-' + dm[2] + '-' + dm[3];
+    var after = line.slice(dm[0].length);
+    var kw = /^(\S+)\s*(.*)$/.exec(after);
+    if(!kw) continue;
+    var word = kw[1], tail = kw[2] || '';
+
+    if(word === 'open'){
+      var oa = /^([A-Z][A-Za-z0-9:_\-']*)\s*(.*)$/.exec(tail);
+      if(oa){ L.opens[oa[1]] = { date: date, line: n, meta: {} }; cur = L.opens[oa[1]]; curKind = 'open'; }
+      continue;
+    }
+    if(word === 'close'){
+      var ca2 = /^([A-Z][A-Za-z0-9:_\-']*)/.exec(tail);
+      if(ca2) L.closes[ca2[1]] = date;
+      continue;
+    }
+    if(word === 'balance'){
+      var ba = /^([A-Z][A-Za-z0-9:_\-']*)\s+(.*)$/.exec(tail);
+      if(ba){
+        var amtTxt = ba[2].replace(/\s*;.*$/,'').replace(/~\s*[0-9.]+\s*/,' ').trim();
+        try{
+          var a = splitAmount(amtTxt);
+          if(a) L.balances.push({ date: date, account: ba[1], n: a.n, ccy: a.ccy, line: n });
+          else err(n, 'Could not read the asserted amount', tail);
+        }catch(e){ err(n, 'Could not read the asserted amount', tail); }
+      }
+      continue;
+    }
+    if(word === 'pad'){
+      var pa2 = /^([A-Z][A-Za-z0-9:_\-']*)\s+([A-Z][A-Za-z0-9:_\-']*)/.exec(tail);
+      if(pa2) L.pads.push({ date: date, account: pa2[1], source: pa2[2], line: n, used: false });
+      continue;
+    }
+    if(word === 'txn' || /^[*!&?%]$/.test(word)){
+      var hp = headerParts(tail);
+      var payee = null, narr = '';
+      if(hp.strs.length >= 2){ payee = hp.strs[0]; narr = hp.strs[1]; }
+      else if(hp.strs.length === 1){ narr = hp.strs[0]; }
+      cur = { date: date, flag: word === 'txn' ? '*' : word, payee: payee, narration: narr,
+              tags: hp.tags, links: hp.links, postings: [], meta: {},
+              line: n, endLine: n };
+      curKind = 'txn';
+      L.txns.push(cur);
+      continue;
+    }
+    /* commodity, price, note, document, event, query, custom — kept for metadata only */
+    cur = { meta: {} }; curKind = word;
+  }
+
+  /* ---- resolve auto-balanced postings, flag unbalanced transactions ---- */
+  L.txns.forEach(function(t){
+    var blanks = t.postings.filter(function(p){ return !p.weight; });
+    var sums = {};
+    t.postings.forEach(function(p){
+      if(!p.weight) return;
+      sums[p.weight.ccy] = (sums[p.weight.ccy] || 0) + toM(p.weight.n);
+    });
+    if(blanks.length === 1){
+      var ccys = Object.keys(sums).filter(function(c){ return Math.abs(sums[c]) > 0; });
+      if(ccys.length === 0 && Object.keys(sums).length) ccys = [Object.keys(sums)[0]];
+      if(ccys.length === 1){
+        var c = ccys[0];
+        blanks[0].weight = { n: fromM(-sums[c]), ccy: c };
+        blanks[0].units  = { n: fromM(-sums[c]), ccy: c };
+        sums[c] = 0;
+      } else if(ccys.length > 1){
+        L.errors.push({ line: t.line, msg: 'Cannot infer the blank posting', kind: 'error',
+          detail: 'More than one currency is left over' });
+      }
+    } else if(blanks.length > 1){
+      L.errors.push({ line: t.line, msg: 'More than one posting without an amount', kind: 'error',
+        detail: describeTxn(t) });
+    }
+    var off = [];
+    Object.keys(sums).forEach(function(c){ if(Math.abs(sums[c]) > 5000) off.push(fmt(sums[c]) + ' ' + c); });
+    if(off.length){
+      t.unbalanced = off.join(', ');
+      L.errors.push({ line: t.line, msg: 'Transaction does not balance', kind: 'error',
+        detail: describeTxn(t) + ' — off by ' + off.join(', ') });
+    }
+  });
+
+  /* ---- postings, sorted ---- */
+  var all = [];
+  L.txns.forEach(function(t){
+    t.postings.forEach(function(p){ if(p.weight) all.push(p); });
+  });
+  all.sort(function(a,b){
+    if(a.txn.date < b.txn.date) return -1;
+    if(a.txn.date > b.txn.date) return 1;
+    return a.line - b.line;
+  });
+  L.postings = all;
+
+  /* ---- pad: insert the balancing entry ahead of the next assertion ---- */
+  L.pads.forEach(function(pad){
+    var next = null;
+    L.balances.forEach(function(b){
+      if(b.account === pad.account && b.date > pad.date && (!next || b.date < next.date)) next = b;
+    });
+    if(!next) return;
+    var cum = 0;
+    L.postings.forEach(function(p){
+      if(inAccount(p.account, pad.account) && p.weight.ccy === next.ccy && p.txn.date < next.date)
+        cum += toM(p.weight.n);
+    });
+    var diff = toM(next.n) - cum;
+    if(!diff) return;
+    var t = { date: pad.date, flag: 'P', payee: 'Padding', narration: 'from ' + pad.source,
+              tags: [], links: [], postings: [], meta: {}, line: pad.line, endLine: pad.line,
+              synthetic: true };
+    var p1 = { account: pad.account, units: { n: fromM(diff), ccy: next.ccy },
+               weight: { n: fromM(diff), ccy: next.ccy }, meta: {}, line: pad.line, txn: t };
+    var p2 = { account: pad.source, units: { n: fromM(-diff), ccy: next.ccy },
+               weight: { n: fromM(-diff), ccy: next.ccy }, meta: {}, line: pad.line, txn: t };
+    t.postings = [p1, p2];
+    L.txns.push(t); L.postings.push(p1, p2);
+    pad.used = true;
+  });
+  if(L.pads.some(function(p){ return p.used; })){
+    L.postings.sort(function(a,b){
+      if(a.txn.date < b.txn.date) return -1;
+      if(a.txn.date > b.txn.date) return 1;
+      return a.line - b.line;
+    });
+  }
+
+  /* ---- balance assertions (evaluated at the start of the date) ---- */
+  L.balances.forEach(function(b){
+    var cum = 0;
+    L.postings.forEach(function(p){
+      if(inAccount(p.account, b.account) && p.weight.ccy === b.ccy && p.txn.date < b.date)
+        cum += toM(p.weight.n);
+    });
+    b.actual = cum;
+    b.ok = Math.abs(cum - toM(b.n)) <= 5000;
+    if(!b.ok) L.errors.push({ line: b.line, kind: 'error', bal: b,
+      msg: 'Balance assertion failed for ' + b.account,
+      detail: 'Asserted ' + NF.format(b.n) + ' ' + b.ccy + ', ledger holds ' + fmt(cum) + ' ' + b.ccy +
+              ' (out by ' + fmt(cum - toM(b.n)) + ')' });
+  });
+
+  /* ---- accounts used but never opened ---- */
+  var seen = {};
+  L.postings.forEach(function(p){ if(!seen[p.account]) seen[p.account] = p.txn.date; });
+  Object.keys(seen).forEach(function(a){
+    if(!L.opens[a]) L.errors.push({ line: 0, kind: 'warn',
+      msg: 'Account never opened: ' + a, detail: 'First used on ' + seen[a] });
+    else if(seen[a] < L.opens[a].date) L.errors.push({ line: L.opens[a].line, kind: 'warn',
+      msg: 'Account used before its open date: ' + a,
+      detail: 'Opened ' + L.opens[a].date + ', first posting ' + seen[a] });
+  });
+
+  var dates = L.postings.map(function(p){ return p.txn.date; }).sort();
+  L.minDate = dates[0] || '';
+  L.maxDate = dates[dates.length - 1] || '';
+  var ccyCount = {};
+  L.postings.forEach(function(p){ ccyCount[p.weight.ccy] = (ccyCount[p.weight.ccy] || 0) + 1; });
+  L.primary = L.options.operating_currency ||
+    Object.keys(ccyCount).sort(function(a,b){ return ccyCount[b] - ccyCount[a]; })[0] || '';
+  L.currencies = Object.keys(ccyCount).sort();
+  return L;
+}
+function describeTxn(t){
+  return t.date + ' ' + (t.payee ? '"' + t.payee + '" ' : '') + '"' + (t.narration || '') + '"';
+}
+
+/* ============================================================ tree */
+function buildTree(postings, from, to){
+  var root = { name:'', full:'', children:{}, order:[], total:{}, own:{}, postings:[], depth:-1 };
+  postings.forEach(function(p){
+    var d = p.txn.date;
+    if(from && d < from) return;
+    if(to && d > to) return;
+    var segs = p.account.split(':');
+    var node = root, full = '';
+    for(var i = 0; i < segs.length; i++){
+      full = full ? full + ':' + segs[i] : segs[i];
+      if(!node.children[segs[i]]){
+        node.children[segs[i]] = { name:segs[i], full:full, children:{}, order:[],
+                                   total:{}, own:{}, postings:[], depth:i };
+        node.order.push(segs[i]);
+      }
+      node = node.children[segs[i]];
+      node.total[p.weight.ccy] = (node.total[p.weight.ccy] || 0) + toM(p.weight.n);
+      node.postings.push(p);
+    }
+    node.own[p.weight.ccy] = (node.own[p.weight.ccy] || 0) + toM(p.weight.n);
+  });
+  return root;
+}
+function nodeAt(root, path){
+  var node = root, segs = path.split(':');
+  for(var i = 0; i < segs.length; i++){ node = node.children[segs[i]]; if(!node) return null; }
+  return node;
+}
+function isLeaf(n){ return n.order.length === 0; }
+/* An account's balance includes its sub-accounts, as Beancount's balance directive does. */
+function inAccount(acct, parent){ return acct === parent || acct.indexOf(parent + ':') === 0; }
+/* A parent that also has postings of its own gets a row for them, so its children add up. */
+function hasOwn(n){ return Object.keys(n.own).some(function(c){ return n.own[c]; }); }
+function ownNode(n){
+  return { name:'(own balance)', full:n.full + '::own', children:{}, order:[],
+           total:n.own, own:n.own, postings:[], depth:n.depth + 1 };
+}
+/* Debits and credits over every account that holds a balance, parent or not. */
+function drCrTotals(root, ccy){
+  var dr = 0, cr = 0;
+  (function walk(n){
+    n.order.forEach(function(k){
+      var ch = n.children[k], v = ch.own[ccy] || 0;
+      if(v > 0) dr += v; else cr += -v;
+      walk(ch);
+    });
+  })(root);
+  return { dr: dr, cr: cr };
+}
+
+/* ============================================================ state */
+var LEDGER = null, TAB = 'tb', FROM = '', TO = '';
+var SIGN = 'acct';        // accounting signs throughout; the natural-signs toggle was removed
+var TAXVIEW = 'gst';      // which tax the Sales tax report shows: 'gst' or 'prov'
+var COLLAPSED = {}, SHOW_ISSUES = false, FILENAME = '', FILESIZE = 0;
+var DRILL_SORT = { key:'date', dir:'asc' };        // how the drawer list is ordered
+var DRILL_Q = '', DRILL_ALL = [], DRILL_FLIP = 1;  // the drawer's search box and its full list
+try{
+  var st = localStorage.getItem('columnar.prefs');
+  if(st){ var o = JSON.parse(st); if(o.tab) TAB = o.tab;
+          if(o.taxview) TAXVIEW = o.taxview;
+          if(o.dsort && o.dsort.key) DRILL_SORT = o.dsort;
+          if(o.theme) document.documentElement.setAttribute('data-theme', o.theme); }
+}catch(e){}
+function savePrefs(){
+  try{
+    localStorage.setItem('columnar.prefs', JSON.stringify({
+      tab: TAB, taxview: TAXVIEW, dsort: DRILL_SORT,
+      theme: document.documentElement.getAttribute('data-theme') || ''
+    }));
+  }catch(e){}
+}
+
+/* Credit-normal roots are shown positive under "Accounting" signs. */
+function flipFor(root){
+  if(SIGN === 'nat') return 1;
+  return (root === 'Liabilities' || root === 'Equity' || root === 'Income') ? -1 : 1;
+}
+
+/* ============================================================ rendering */
+var $ = function(id){ return document.getElementById(id); };
+var NCOL = 3;                                      // amount columns + the account column
+function td(){ return '<td colspan="' + NCOL + '">'; }
+
+function amountCell(node, ccy, flip, opts){
+  opts = opts || {};
+  var m = (node.total[ccy] || 0) * flip;
+  var others = Object.keys(node.total).filter(function(c){ return c !== ccy && node.total[c]; });
+  var cls = 'amt' + (m === 0 ? ' zero' : (m < 0 ? ' neg' : '')) + (opts.strong ? ' strong' : '');
+  var body = m === 0 && !others.length ? '—' : '<span class="u">' + fmt(m) + '</span>';
+  var extra = others.map(function(c){
+    return '<span class="altccy">' + fmt(node.total[c] * flip) + ' ' + esc(c) + '</span>';
+  }).join('');
+  if(opts.plain) return '<span class="' + cls + '">' + body + extra + '</span>';
+  return '<button class="' + cls + ' clickable" data-drill="' + esc(node.full) +
+         '" data-ccy="' + esc(ccy) + '">' + body + extra + '</button>';
+}
+
+function rowsFor(node, ccy, flip, out, cols){
+  node.order.forEach(function(k){
+    var ch = node.children[k];
+    var collapsed = COLLAPSED[ch.full];
+    var leaf = isLeaf(ch);
+    var pad = ch.depth;
+    var tw = leaf ? '<span class="twisty leaf">▶</span>'
+                  : '<span class="twisty' + (collapsed ? '' : ' open') + '">▶</span>';
+    var nameCls = 'aname depth-' + ch.depth + (leaf ? ' leafname' : ' parent');
+    var html = '<tr class="rowhover">' + td();
+    html += '<div class="arow">';
+    html += '<' + (leaf ? 'div' : 'button') + ' class="' + nameCls + '" style="--d:' + pad + '"' +
+            (leaf ? '' : ' data-toggle="' + esc(ch.full) + '"') + '>' +
+            tw + '<span class="seg-name">' + esc(ch.name) + '</span></' + (leaf ? 'div' : 'button') + '>';
+    for(var ci = 0; ci < cols.length; ci++){
+      html += '<div class="amtcell">' + cols[ci](ch, ccy, flip) + '</div>';
+    }
+    html += '</div></td></tr>';
+    out.push(html);
+    if(!collapsed && !leaf){
+      if(hasOwn(ch)) rowsFor({ order:['own'], children:{ own: ownNode(ch) } }, ccy, flip, out, cols);
+      rowsFor(ch, ccy, flip, out, cols);
+    }
+  });
+}
+
+function sectionTotals(node, ccy, flip){
+  return (node && node.total[ccy] ? node.total[ccy] : 0) * flip;
+}
+
+function renderSection(root, key, label, ccy, cols, out){
+  var node = root.children[key];
+  if(!node) return 0;
+  var flip = flipFor(key);
+  out.push('<tr class="section">' + td() + esc(label) + '</td></tr>');
+  var sub = { order: [key], children: {}, depth: -1 };
+  sub.children[key] = node;
+  rowsFor(sub, ccy, flip, out, cols);
+  return sectionTotals(node, ccy, flip);
+}
+
+function totalRow(label, m, opts){
+  opts = opts || {};
+  var cls = 'amt strong' + (m === 0 ? ' zero' : (m < 0 ? ' neg' : ''));
+  return '<tr class="' + (opts.grand ? 'grand' : 'total') + '">' + td() + '<div class="arow">' +
+    '<div class="aname" style="--d:0"><span class="tot-label">' + esc(label) + '</span></div>' +
+    (opts.spacer ? '<div class="amtcell"></div>' : '') +
+    '<div class="amtcell"><span class="' + cls + '">' + fmt(m) + '</span></div>' +
+    '</div></td></tr>';
+}
+
+function renderTrialBalance(){
+  NCOL = 3;
+  var ccy = LEDGER.primary;
+  var root = buildTree(LEDGER.postings, FROM, TO);
+  var out = [];
+  var tot = drCrTotals(root, ccy), dr = tot.dr, cr = tot.cr;
+
+  var colDr = function(node){
+    var m = node.total[ccy] || 0;
+    if(m <= 0) return '<span class="amt zero">' + (m === 0 ? '—' : '') + '</span>';
+    return '<button class="amt clickable" data-drill="' + esc(node.full) + '" data-ccy="' + esc(ccy) +
+           '"><span class="u">' + fmt(m) + '</span></button>';
+  };
+  var colCr = function(node){
+    var m = node.total[ccy] || 0;
+    if(m >= 0) return '<span class="amt zero">' + (m === 0 ? '—' : '') + '</span>';
+    return '<button class="amt clickable" data-drill="' + esc(node.full) + '" data-ccy="' + esc(ccy) +
+           '"><span class="u">' + fmt(-m) + '</span></button>';
+  };
+  var cols = [colDr, colCr];
+
+  ['Assets','Liabilities','Equity','Income','Expenses'].forEach(function(k){
+    var node = root.children[k];
+    if(!node) return;
+    out.push('<tr class="section">' + td() + esc(k) + '</td></tr>');
+    var sub = { order: [k], children: {}, depth: -1 };
+    sub.children[k] = node;
+    rowsFor(sub, ccy, 1, out, cols);
+  });
+  Object.keys(root.children).forEach(function(k){
+    if(['Assets','Liabilities','Equity','Income','Expenses'].indexOf(k) >= 0) return;
+    out.push('<tr class="section">' + td() + esc(k) + '</td></tr>');
+    var sub = { order: [k], children: {}, depth: -1 };
+    sub.children[k] = root.children[k];
+    rowsFor(sub, ccy, 1, out, cols);
+  });
+
+  out.push('<tr class="grand">' + td() + '<div class="arow">' +
+    '<div class="aname" style="--d:0"><span class="tot-label">Total</span></div>' +
+    '<div class="amtcell"><span class="amt strong">' + fmt(dr) + '</span></div>' +
+    '<div class="amtcell"><span class="amt strong">' + fmt(cr) + '</span></div>' +
+    '</div></td></tr>');
+  var diff = dr - cr;
+  out.push('<tr>' + td() + '<div class="arow"><div class="aname" style="--d:0">' +
+    (Math.abs(diff) <= 5000
+      ? '<span class="check-ok">Debits equal credits.</span>'
+      : '<span class="check-bad">Out of balance by ' + fmt(diff) + ' ' + esc(ccy) + '</span>') +
+    '</div></div></td></tr>');
+
+  return '<div class="rpt-head"><h2>Trial balance</h2><div class="period">' +
+    esc(FROM || LEDGER.minDate) + ' → ' + esc(TO || LEDGER.maxDate) + ' · ' + esc(ccy) +
+    '</div></div>' +
+    '<div class="tablewrap"><table class="rpt"><thead><tr><th class="acct">Account</th>' +
+    '<th class="numh">Debit</th><th class="numh">Credit</th></tr></thead><tbody>' +
+    out.join('') + '</tbody></table></div>' +
+    '<p class="hint">Balances shown are the movement over the selected period. Debits are positive under Beancount’s natural signs; credits are shown unsigned in their own column.</p>';
+}
+
+function renderBalanceSheet(){
+  NCOL = 2;
+  var ccy = LEDGER.primary;
+  /* Balance sheet is "as at" the To date — everything from the beginning of the file. */
+  var root = buildTree(LEDGER.postings, '', TO);
+  var out = [];
+  var cols = [function(node, c, f){ return amountCell(node, c, f); }];
+
+  var assets = renderSection(root, 'Assets', 'Assets', ccy, cols, out);
+  out.push(totalRow('Total assets', assets));
+
+  var liab = renderSection(root, 'Liabilities', 'Liabilities', ccy, cols, out);
+  out.push(totalRow('Total liabilities', liab));
+
+  var eq = renderSection(root, 'Equity', 'Equity', ccy, cols, out);
+  var inc = sectionTotals(root.children['Income'], ccy, 1);
+  var exp = sectionTotals(root.children['Expenses'], ccy, 1);
+  var earnings = -(inc + exp) * (SIGN === 'nat' ? -1 : 1);
+  var eqCls = 'amt' + (earnings < 0 ? ' neg' : '');
+  out.push('<tr class="rowhover">' + td() + '<div class="arow">' +
+    '<div class="aname parent" style="--d:1"><span class="twisty leaf">▶</span>' +
+    '<span class="seg-name">Earnings to date</span></div>' +
+    '<div class="amtcell"><button class="' + eqCls + ' clickable" data-drill="__earnings__" data-ccy="' +
+    esc(ccy) + '"><span class="u">' + fmt(earnings) + '</span></button></div>' +
+    '</div></td></tr>');
+  out.push(totalRow('Total equity', eq + earnings));
+  out.push(totalRow('Liabilities and equity', liab + eq + earnings, { grand: true }));
+
+  var diff = (SIGN === 'nat') ? assets + (liab + eq + earnings) : assets - (liab + eq + earnings);
+  out.push('<tr>' + td() + '<div class="arow"><div class="aname" style="--d:0">' +
+    (Math.abs(diff) <= 5000
+      ? '<span class="check-ok">Assets equal liabilities plus equity.</span>'
+      : '<span class="check-bad">Out of balance by ' + fmt(diff) + ' ' + esc(ccy) + '</span>') +
+    '</div></div></td></tr>');
+
+  return '<div class="rpt-head"><h2>Balance sheet</h2><div class="period">As at ' +
+    esc(TO || LEDGER.maxDate) + ' · ' + esc(ccy) + '</div></div>' +
+    '<div class="tablewrap"><table class="rpt"><thead><tr><th class="acct">Account</th>' +
+    '<th class="numh">Balance</th></tr></thead><tbody>' + out.join('') + '</tbody></table></div>' +
+    '<p class="hint">Earnings to date closes Income and Expenses into equity so the sheet balances. It covers everything up to the To date, whatever the From date is set to.</p>';
+}
+
+function renderProfitLoss(){
+  NCOL = 2;
+  var ccy = LEDGER.primary;
+  var root = buildTree(LEDGER.postings, FROM, TO);
+  var out = [];
+  var cols = [function(node, c, f){ return amountCell(node, c, f); }];
+
+  var inc = renderSection(root, 'Income', 'Income', ccy, cols, out);
+  out.push(totalRow('Total income', inc));
+  var exp = renderSection(root, 'Expenses', 'Expenses', ccy, cols, out);
+  out.push(totalRow('Total expenses', exp));
+
+  var net = (SIGN === 'nat') ? (inc + exp) : (inc - exp);
+  out.push(totalRow('Net income', net, { grand: true }));
+
+  return '<div class="rpt-head"><h2>Profit &amp; loss</h2><div class="period">' +
+    esc(FROM || LEDGER.minDate) + ' → ' + esc(TO || LEDGER.maxDate) + ' · ' + esc(ccy) +
+    '</div></div>' +
+    '<div class="tablewrap"><table class="rpt"><thead><tr><th class="acct">Account</th>' +
+    '<th class="numh">Amount</th></tr></thead><tbody>' + out.join('') + '</tbody></table></div>' +
+    '<p class="hint">' + (SIGN === 'acct'
+      ? 'Income and expenses are both shown positive; net income is income less expenses.'
+      : 'Natural signs, as stored in the file: income is negative, expenses positive, and a profit reads as a credit.') +
+    '</p>';
+}
+
+function renderIssues(){
+  var errs = LEDGER.errors;
+  var bad = LEDGER.balances.filter(function(b){ return !b.ok; });
+  var html = '<div class="issues"><div class="rpt-head"><h2>Checks</h2><div class="period">' +
+    LEDGER.txns.length + ' transactions · ' + LEDGER.postings.length + ' postings · ' +
+    LEDGER.balances.length + ' balance assertions</div></div>';
+  if(CHANGES.length){
+    html += '<h3 style="font-family:var(--serif);font-size:15px;margin:0 0 8px">Changes made here' +
+      (SAVED_AT === CHANGES.length ? ' (saved)' : ' (not saved yet)') + '</h3><div class="tablewrap"><table class="chg"><thead><tr>' +
+      '<th>Date</th><th>Entry</th><th>Amount</th><th>From</th><th>To</th></tr></thead><tbody>' +
+      CHANGES.map(function(c){ return '<tr><td>' + esc(c.date) + '</td><td>' + esc(c.payee) + '</td><td>' +
+        esc(c.amount) + '</td><td>' + esc(c.from) + '</td><td>' + esc(c.to) + '</td></tr>'; }).join('') +
+      '</tbody></table></div>';
+  }
+  if(!errs.length){
+    html += '<p class="allclear"><strong>Nothing to flag.</strong> Every transaction balances, ' +
+      'all ' + LEDGER.balances.length + ' balance assertions hold, and each account was opened before use.</p>';
+  } else {
+    var order = errs.slice().sort(function(a,b){
+      if(a.kind !== b.kind) return a.kind === 'error' ? -1 : 1;
+      return a.line - b.line; });
+    var upc = updatableChecks();
+    if(upc.length > 1) html += '<p style="margin:0 0 10px"><button class="btn btn-sm btn-primary" data-updall="1">Update all ' +
+      upc.length + ' balance checks moved by your changes</button></p>';
+    order.forEach(function(e){
+      var act = '';
+      if(e.bal && updatable(e.bal))
+        act = '<div class="d" style="margin-top:7px;font-family:var(--sans)">Your change moved this total. ' +
+          '<button class="btn btn-sm" data-upd="' + LEDGER.balances.indexOf(e.bal) + '">Update the check to ' +
+          esc(fmt(e.bal.actual)) + '</button></div>';
+      else if(e.bal && movedByEdit(e.bal))
+        act = '<div class="d" style="margin-top:7px;font-family:var(--sans);color:var(--credit)">This balance comes from a ' +
+          'bank or card statement, so it is not updated. A change made here broke it: use Undo.</div>';
+      html += '<div class="issue' + (e.kind === 'error' ? ' err' : '') + '">' +
+        '<div class="h">' + esc(e.msg) + (e.line ? ' · line ' + e.line : '') + '</div>' +
+        (e.detail ? '<div class="d">' + esc(e.detail) + '</div>' : '') + act + '</div>';
+    });
+  }
+  html += '<p class="hint">Columnar checks what it can read. Run <code>bean-check</code> for the ' +
+    'full set of Beancount’s own validations.</p></div>';
+  return html;
+}
+
+function render(){
+  if(!LEDGER) return;
+  if(SHOW_ISSUES){ $('main').innerHTML = renderIssues(); return; }
+  var html = TAB === 'tb'  ? renderTrialBalance()
+           : TAB === 'bs'  ? renderBalanceSheet()
+           : TAB === 'tax' ? renderSalesTax()
+           : renderProfitLoss();
+  $('main').innerHTML = '<div class="sheet">' + html + '</div>';
+}
+
+/* ============================================================ drill-down */
+function highlight(line){
+  var s = esc(line);
+  s = s.replace(/^(\s*)(\d{4}-\d{2}-\d{2})/, '$1<span class="k-date">$2</span>');
+  s = s.replace(/&quot;([^&]*)&quot;/g, '<span class="k-str">&quot;$1&quot;</span>');
+  s = s.replace(/(^\s+)([A-Z][A-Za-z0-9:_-]*)/, '$1<span class="k-acct">$2</span>');
+  s = s.replace(/(-?[\d,]+\.\d+)/g, '<span class="k-num">$1</span>');
+  s = s.replace(/(^\s+[a-z][A-Za-z0-9_-]*:)/, '<span class="k-meta">$1</span>');
+  s = s.replace(/(#[A-Za-z0-9\-_/.]+)/g, '<span class="k-tag">$1</span>');
+  return s;
+}
+function txnSource(t){
+  if(t.synthetic) return '; generated from the pad directive on line ' + t.line;
+  var out = [];
+  for(var i = t.line - 1; i < t.endLine && i < LEDGER.lines.length; i++) out.push(highlight(LEDGER.lines[i]));
+  return out.join('\n');
+}
+
+var LAST_DRILL = null;
+function openDrill(path, ccy, side){
+  side = (side === 'dr' || side === 'cr') ? side : '';
+  LAST_DRILL = { path: path, ccy: ccy, side: side };
+  $('drawerNote').textContent = '';
+  var postings, title, eyebrow, from, to;
+  if(TAB === 'bs'){ from = ''; to = TO; } else { from = FROM; to = TO; }
+
+  if(path === '__earnings__'){
+    postings = LEDGER.postings.filter(function(p){
+      var r = p.account.split(':')[0];
+      return (r === 'Income' || r === 'Expenses') && p.weight.ccy === ccy &&
+             (!to || p.txn.date <= to);
+    });
+    title = 'Income and Expenses'; eyebrow = 'Earnings to date';
+  } else {
+    var root = buildTree(LEDGER.postings, from, to);
+    var ownOnly = /::own$/.test(path), base = path.replace(/::own$/,'');
+    var node = nodeAt(root, base);
+    postings = !node ? [] : node.postings.filter(function(p){
+      return p.weight.ccy === ccy && (!ownOnly || p.account === base);
+    });
+    title = base;
+    eyebrow = ownOnly ? 'Own balance, without sub-accounts'
+            : (!node || isLeaf(node)) ? 'Account' : 'Account and everything below it';
+  }
+  if(side) eyebrow += side === 'dr' ? ' · debits only' : ' · credits only';
+  var flip = (path === '__earnings__')
+    ? (SIGN === 'nat' ? 1 : -1)
+    : flipFor(path.split(':')[0]);
+  DRILL_FLIP = flip;
+
+  /* Chronological first. The running balance is this account's balance after each
+     entry, so it keeps that meaning however the list is later sorted or filtered. */
+  postings = postings.slice().sort(byDateThenLine);
+  var run = 0;
+  postings.forEach(function(p){ run += toM(p.weight.n) * flip; p._run = run; });
+  if(side) postings = postings.filter(function(p){
+    var m = toM(p.weight.n);
+    return side === 'dr' ? m > 0 : m < 0;
+  });
+  DRILL_ALL = postings;
+
+  var total = 0, dr = 0, cr = 0;
+  postings.forEach(function(p){
+    var m = toM(p.weight.n); total += m;
+    if(m > 0) dr += m; else cr += -m;
+  });
+
+  $('drawerEyebrow').textContent = eyebrow;
+  $('drawerTitle').textContent = title;
+  $('drawerSum').innerHTML =
+    '<div><span class="k">Entries</span><span class="v">' + postings.length + '</span></div>' +
+    '<div><span class="k">Debits</span><span class="v">' + fmt(dr) + '</span></div>' +
+    '<div><span class="k">Credits</span><span class="v">' + fmt(cr) + '</span></div>' +
+    '<div><span class="k">Balance</span><span class="v' + (total * flip < 0 ? ' neg' : '') + '">' +
+      fmt(total * flip) + ' ' + esc(ccy) + '</span></div>';
+
+  $('jsearch').hidden = false;
+  $('jq').value = DRILL_Q;
+  paintDrill();
+
+  $('drawer').classList.add('on');
+  $('drawer').setAttribute('aria-hidden','false');
+  $('scrim').classList.add('on');
+  $('drawerBody').scrollTop = 0;
+}
+function byDateThenLine(a, b){
+  if(a.txn.date < b.txn.date) return -1;
+  if(a.txn.date > b.txn.date) return 1;
+  return a.line - b.line;
+}
+/* lower case and accents off, so "Uber" finds "über" and Cyrillic matches itself */
+function foldText(s){
+  s = String(s).toLowerCase();
+  try{ s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }catch(e){}
+  return s;
+}
+/* everything the search box looks at for one row */
+function drillText(p){
+  var t = p.txn;
+  var others = t.postings.filter(function(q){ return q !== p; })
+    .map(function(q){ return q.account; }).join(' ');
+  return foldText((t.payee || '') + ' ' + (t.narration || '') + ' ' + p.account + ' ' + others + ' ' + t.date);
+}
+function drillSortKey(p){
+  var t = p.txn;
+  return ((t.payee ? t.payee + ' ' : '') + (t.narration || '')).trim() || p.account;
+}
+function sortHead(key, label, cls){
+  var on = DRILL_SORT.key === key;
+  return '<button class="jsort' + (cls ? ' ' + cls : '') + (on ? ' on' : '') + '" data-sort="' + key +
+    '" aria-label="Sort by ' + label.toLowerCase() +
+    (on ? (DRILL_SORT.dir === 'asc' ? ', sorted ascending' : ', sorted descending') : '') + '">' +
+    label + '<span class="car">' + (on ? (DRILL_SORT.dir === 'asc' ? '\u25B2' : '\u25BC') : '') + '</span></button>';
+}
+/* highlight the searched words; best effort, plain text when the fold shifts the offsets */
+function mark(s, terms){
+  if(!terms.length) return esc(s);
+  var low = String(s).toLowerCase(), hits = [];
+  terms.forEach(function(w){
+    var i = low.indexOf(w);
+    while(i >= 0 && w){ hits.push([i, i + w.length]); i = low.indexOf(w, i + w.length); }
+  });
+  if(!hits.length) return esc(s);
+  hits.sort(function(a, b){ return a[0] - b[0]; });
+  var merged = [];
+  hits.forEach(function(h){
+    var last = merged[merged.length - 1];
+    if(last && h[0] <= last[1]) last[1] = Math.max(last[1], h[1]); else merged.push(h.slice());
+  });
+  var res = '', at = 0;
+  merged.forEach(function(h){
+    res += esc(s.slice(at, h[0])) + '<mark>' + esc(s.slice(h[0], h[1])) + '</mark>';
+    at = h[1];
+  });
+  return res + esc(s.slice(at));
+}
+/* filter, sort and draw the drawer list; DRILL stays aligned with the rows on screen */
+function paintDrill(){
+  var flip = DRILL_FLIP;
+  var terms = foldText(DRILL_Q).split(/\s+/).filter(Boolean);
+  var list = !terms.length ? DRILL_ALL.slice() : DRILL_ALL.filter(function(p){
+    var hay = drillText(p);
+    return terms.every(function(w){ return hay.indexOf(w) >= 0; });
+  });
+
+  var dir = DRILL_SORT.dir === 'desc' ? -1 : 1, key = DRILL_SORT.key;
+  list.sort(function(a, b){
+    var r = 0;
+    if(key === 'amount') r = (toM(a.weight.n) - toM(b.weight.n)) * flip;
+    else if(key === 'desc') r = drillSortKey(a).localeCompare(drillSortKey(b), undefined,
+                                 { sensitivity:'base', numeric:true });
+    else r = a.txn.date < b.txn.date ? -1 : a.txn.date > b.txn.date ? 1 : 0;
+    return r ? r * dir : byDateThenLine(a, b);   /* ties always read in file order */
+  });
+
+  $('jclear').hidden = !DRILL_Q;
+  var mt = $('jmatch');
+  if(terms.length){
+    var sum = 0; list.forEach(function(p){ sum += toM(p.weight.n) * flip; });
+    mt.innerHTML = list.length
+      ? 'Showing <b>' + list.length + '</b> of ' + DRILL_ALL.length +
+        ', totalling <b>' + esc(fmt(sum)) + '</b> ' + esc(DRILL_ALL.length ? DRILL_ALL[0].weight.ccy : '')
+      : 'Nothing matches.';
+  } else mt.textContent = '';
+
+  var rows = ['<div class="jhead">' + sortHead('date','Date') + sortHead('desc','Description') +
+              sortHead('amount','Amount','r') +
+              '<span class="r runh" title="This account\u2019s balance after the entry, in date order">Running</span></div>'];
+  list.forEach(function(p, idx){
+    var m = toM(p.weight.n) * flip, t = p.txn;
+    var others = t.postings.filter(function(q){ return q !== p; })
+      .map(function(q){ return q.account; });
+    var uniq = others.filter(function(v, i){ return others.indexOf(v) === i; });
+    var contra = uniq.length ? uniq.slice(0, 2).join(', ') + (uniq.length > 2 ? ' +' + (uniq.length - 2) : '') : '';
+    var desc = (t.payee ? '<span class="jpayee">' + mark(t.payee, terms) + '</span> ' : '') +
+               '<span class="jnarr">' + mark(t.narration || '', terms) + '</span>';
+    rows.push(
+      '<button class="jrow" data-txn="' + idx + '">' +
+      '<span class="jdate">' + esc(t.date) + '</span>' +
+      '<span class="jdesc">' + desc +
+        '<span class="jacct">' + mark(p.account, terms) + (contra ? ' \u2190 ' + mark(contra, terms) : '') + '</span></span>' +
+      '<span class="jamt' + (m < 0 ? ' neg' : '') + '">' + fmt(m) + '</span>' +
+      '<span class="jrun' + (p._run < 0 ? ' neg' : '') + '">' + fmt(p._run) + '</span>' +
+      '</button><div class="srcwrap" data-src="' + idx + '" hidden></div>');
+  });
+  if(!list.length) rows.push('<div style="padding:26px 20px;color:var(--ink-3)">' +
+    (terms.length ? 'No entry matches \u201C' + esc(DRILL_Q) + '\u201D.' : 'No entries in this period.') + '</div>');
+  $('drawerBody').innerHTML = rows.join('');
+  DRILL = list;
+}
+var DRILL = [];
+function closeDrill(){
+  $('drawer').classList.remove('on');
+  $('drawer').setAttribute('aria-hidden','true');
+  $('scrim').classList.remove('on');
+  DRILL_Q = ''; $('jq').value = ''; $('jmatch').textContent = ''; $('jclear').hidden = true;
+}
+
+/* ============================================================ file loading */
+function loadText(text, name, size, keepEdits){
+  try{
+    LEDGER = parseLedger(text);
+    EOL = /\r\n/.test(text) ? '\r\n' : '\n';
+  }catch(e){
+    $('main').innerHTML = '<div class="empty"><h2>That file could not be read.</h2>' +
+      '<p>' + esc(e.message) + '</p><div class="row">' +
+      '<button class="btn btn-primary" id="openBtn3">Try another file</button></div></div>';
+    $('openBtn3').onclick = function(){ $('fileInput').click(); };
+    return;
+  }
+  FILENAME = name; FILESIZE = size;
+  if(!keepEdits){
+    FROM = LEDGER.minDate; TO = LEDGER.maxDate;
+    COLLAPSED = {}; SHOW_ISSUES = false;
+    HISTORY = []; CHANGES = []; SAVED_AT = 0;
+    PASSED0 = {};
+    LEDGER.balances.forEach(function(b){ if(b.ok) PASSED0[balKey(b)] = 1; });
+  }
+  refreshAccountList(); updateEditBar();
+  $('dFrom').value = FROM; $('dTo').value = TO;
+  $('dFrom').min = LEDGER.minDate; $('dFrom').max = LEDGER.maxDate;
+  $('dTo').min = LEDGER.minDate; $('dTo').max = LEDGER.maxDate;
+  $('filechip').hidden = false;
+  $('fname').textContent = name;
+  $('fmeta').textContent = LEDGER.txns.length + ' txns · ' +
+    (size ? (size / 1024).toFixed(0) + ' KB' : '');
+  $('tabs').hidden = false; $('toolbar').hidden = false;
+  var errCount = LEDGER.errors.filter(function(e){ return e.kind === 'error'; }).length;
+  var warnCount = LEDGER.errors.length - errCount;
+  var b = $('issuesBtn');
+  b.hidden = false;
+  if(errCount){ b.className = 'btn btn-flag'; b.textContent = errCount + (errCount === 1 ? ' problem' : ' problems'); }
+  else if(warnCount){ b.className = 'btn'; b.textContent = warnCount + (warnCount === 1 ? ' note' : ' notes'); }
+  else { b.className = 'btn btn-ok'; b.textContent = 'Checks pass'; }
+  syncTabs(); render(); measure();
+}
+function readFile(f){
+  var r = new FileReader();
+  r.onload = function(){ loadText(String(r.result), f.name, f.size); };
+  r.onerror = function(){ alert('That file could not be read from disk.'); };
+  r.readAsText(f);
+}
+
+/* ============================================================ wiring */
+function syncTabs(){
+  [].forEach.call(document.querySelectorAll('.tab'), function(t){
+    t.setAttribute('aria-selected', String(!SHOW_ISSUES && t.dataset.tab === TAB));
+  });
+  [].forEach.call(document.querySelectorAll('#taxSeg button'), function(b){
+    b.setAttribute('aria-pressed', String(b.dataset.tax === TAXVIEW));
+  });
+  $('taxField').hidden = SHOW_ISSUES || TAB !== 'tax';
+}
+function measure(){
+  var h = $('masthead').offsetHeight;
+  document.documentElement.style.setProperty('--mast-h', h + 'px');
+}
+window.addEventListener('resize', measure);
+
+$('openBtn').onclick = function(){ $('fileInput').click(); };
+document.addEventListener('click', function(e){
+  var t = e.target.closest ? e.target.closest('#openBtn2,#sampleBtn') : null;
+  if(!t) return;
+  if(t.id === 'openBtn2') $('fileInput').click();
+  if(t.id === 'sampleBtn') loadText(SAMPLE, 'sample.beancount', SAMPLE.length);
+});
+$('fileInput').onchange = function(e){ if(e.target.files[0]) readFile(e.target.files[0]); };
+
+$('themeBtn').onclick = function(){
+  var cur = document.documentElement.getAttribute('data-theme');
+  var next = cur === 'dark' ? 'light' : cur === 'light' ? '' : 'dark';
+  if(next) document.documentElement.setAttribute('data-theme', next);
+  else document.documentElement.removeAttribute('data-theme');
+  savePrefs();
+};
+$('issuesBtn').onclick = function(){ SHOW_ISSUES = !SHOW_ISSUES; syncTabs(); render(); };
+$('tabs').addEventListener('click', function(e){
+  var t = e.target.closest('.tab'); if(!t) return;
+  TAB = t.dataset.tab; SHOW_ISSUES = false; savePrefs(); syncTabs(); render();
+});
+$('tabs').addEventListener('keydown', function(e){
+  if(e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  var list = [].slice.call(document.querySelectorAll('.tab'));
+  var i = list.indexOf(document.activeElement); if(i < 0) return;
+  var n = (i + (e.key === 'ArrowRight' ? 1 : list.length - 1)) % list.length;
+  list[n].focus(); list[n].click(); e.preventDefault();
+});
+$('taxSeg').addEventListener('click', function(e){
+  var b = e.target.closest('button'); if(!b) return;
+  TAXVIEW = b.dataset.tax; savePrefs(); syncTabs(); render();
+});
+$('dFrom').onchange = function(){ FROM = this.value; render(); };
+$('dTo').onchange = function(){ TO = this.value; render(); };
+$('resetRange').onclick = function(){
+  FROM = LEDGER.minDate; TO = LEDGER.maxDate;
+  $('dFrom').value = FROM; $('dTo').value = TO; render();
+};
+$('expandAll').onclick = function(){ COLLAPSED = {}; render(); };
+$('collapseAll').onclick = function(){
+  var root = buildTree(LEDGER.postings, FROM, TO);
+  (function walk(n){ n.order.forEach(function(k){
+    var ch = n.children[k]; if(ch.depth >= 0 && !isLeaf(ch)) COLLAPSED[ch.full] = true; walk(ch); }); })(root);
+  render();
+};
+
+/* ============================================================ report model
+   One structured description of a report, shared by the CSV and PDF writers.
+   The on-screen tables are built by the render* functions above; the test
+   suite asserts the two agree account by account. */
+var ROOTS = ['Assets','Liabilities','Equity','Income','Expenses'];
+
+function walkModel(node, flip, ccy, rows){
+  node.order.forEach(function(k){
+    var ch = node.children[k];
+    rows.push({ kind:'account', label: ch.name, full: ch.full, depth: ch.depth,
+                leaf: isLeaf(ch), value: (ch.total[ccy] || 0) * flip });
+    if(!isLeaf(ch)){
+      if(hasOwn(ch)) rows.push({ kind:'account', label:'(own balance)', full: ch.full, depth: ch.depth + 1,
+                                 leaf: true, value: (ch.own[ccy] || 0) * flip });
+      walkModel(ch, flip, ccy, rows);
+    }
+  });
+}
+function pushSection(root, key, label, ccy, rows){
+  var node = root.children[key];
+  if(!node) return 0;
+  var flip = flipFor(key);
+  rows.push({ kind:'section', label: label });
+  var sub = { order:[key], children:{} }; sub.children[key] = node;
+  walkModel(sub, flip, ccy, rows);
+  return (node.total[ccy] || 0) * flip;
+}
+
+function reportModel(tab){
+  var ccy = LEDGER.primary, rows = [], m = { tab: tab, ccy: ccy, rows: rows };
+  var from = FROM || LEDGER.minDate, to = TO || LEDGER.maxDate;
+
+  if(tab === 'tb'){
+    m.title = 'Trial balance';
+    m.period = from + ' to ' + to;
+    m.columns = ['Debit','Credit'];
+    var root = buildTree(LEDGER.postings, FROM, TO);
+    var tots = drCrTotals(root, ccy), dr = tots.dr, cr = tots.cr;
+    var keys = ROOTS.filter(function(k){ return root.children[k]; })
+      .concat(Object.keys(root.children).filter(function(k){ return ROOTS.indexOf(k) < 0; }));
+    keys.forEach(function(k){
+      rows.push({ kind:'section', label: k });
+      var sub = { order:[k], children:{} }; sub.children[k] = root.children[k];
+      walkModel(sub, 1, ccy, rows);
+    });
+    rows.forEach(function(r){
+      if(r.kind !== 'account') return;
+      r.debit  = r.value > 0 ?  r.value : 0;
+      r.credit = r.value < 0 ? -r.value : 0;
+    });
+    rows.push({ kind:'grand', label:'Total', debit: dr, credit: cr });
+    rows.push({ kind:'note', label: Math.abs(dr - cr) <= 5000
+      ? 'Debits equal credits.'
+      : 'Out of balance by ' + fmt(dr - cr) + ' ' + ccy });
+    return m;
+  }
+
+  if(tab === 'bs'){
+    m.title = 'Balance sheet';
+    m.period = 'As at ' + to;
+    m.columns = ['Balance'];
+    var rootB = buildTree(LEDGER.postings, '', TO);
+    var assets = pushSection(rootB, 'Assets', 'Assets', ccy, rows);
+    rows.push({ kind:'total', label:'Total assets', value: assets });
+    var liab = pushSection(rootB, 'Liabilities', 'Liabilities', ccy, rows);
+    rows.push({ kind:'total', label:'Total liabilities', value: liab });
+    var eq = pushSection(rootB, 'Equity', 'Equity', ccy, rows);
+    var inc = (rootB.children['Income']  ? rootB.children['Income'].total[ccy]  || 0 : 0);
+    var exp = (rootB.children['Expenses'] ? rootB.children['Expenses'].total[ccy] || 0 : 0);
+    var earnings = -(inc + exp) * (SIGN === 'nat' ? -1 : 1);
+    rows.push({ kind:'account', label:'Earnings to date', full:'__earnings__',
+                depth:1, leaf:true, value: earnings });
+    rows.push({ kind:'total', label:'Total equity', value: eq + earnings });
+    rows.push({ kind:'grand', label:'Liabilities and equity', value: liab + eq + earnings });
+    var diff = (SIGN === 'nat') ? assets + (liab + eq + earnings) : assets - (liab + eq + earnings);
+    rows.push({ kind:'note', label: Math.abs(diff) <= 5000
+      ? 'Assets equal liabilities plus equity.'
+      : 'Out of balance by ' + fmt(diff) + ' ' + ccy });
+    return m;
+  }
+
+  if(tab === 'tax'){
+    var t = taxModelData();
+    m.title = 'Sales tax — ' + t.labels.heading;
+    m.period = from + ' to ' + to;
+    m.columns = ['Amount'];
+    var line = function(label, v){
+      rows.push({ kind:'account', label: label, full:'', depth:0, leaf:true, value: v });
+    };
+    if(t.kind === 'prov'){
+      t.provs.forEach(function(pr){
+        var pv = pr.p, L = provinceLines(pv, pr);
+        rows.push({ kind:'section',
+          label: pv.name + ' — ' + pv.tax + ' ' + pv.rate + (pv.form ? ' (' + pv.form + ')' : '') });
+        L.rows.forEach(function(r){
+          var lab = (r[0] ? r[0] + '  ' : '') + r[1] + (r[3] ? ' (' + r[3] + ')' : '');
+          if(r[2] === null || r[2] === undefined) rows.push({ kind:'note', label: lab + ': —' });
+          else line(lab, r[2]);
+        });
+        pr.src.forEach(function(sv){
+          if(sv.collected) line('   ' + sv.label + ' \u00b7 collected', sv.collected);
+          if(sv.paid) line('   ' + sv.label + ' \u00b7 ' +
+            (pv.recoverable ? 'input tax refunds' : 'paid to suppliers'), sv.paid);
+        });
+        if(!pv.recoverable && pr.paid)
+          rows.push({ kind:'total',
+            label: 'Not on the return: ' + pv.tax + ' paid to suppliers is a cost', value: pr.paid });
+        rows.push({ kind:'note', label: L.note });
+      });
+      if(t.unassigned)
+        rows.push({ kind:'note', label: fmt(t.unassigned) + ' ' + ccy +
+          ' could not be put in a province — name the account for it.' });
+      if(!rows.length) rows.push({ kind:'note', label:'No provincial sales tax in this period.' });
+      return m;
+    }
+    rows.push({ kind:'section', label:'Return summary' });
+    line(t.labels.sales, t.sales);
+    rows.push({ kind:'account', label: t.labels.taxableSales, full:'',
+                depth:1, leaf:true, value: t.sales90 });
+    rows.push({ kind:'account', label: t.labels.otherSales, full:'',
+                depth:1, leaf:true, value: t.sales91 });
+    line(t.labels.collected, t.total.collected);
+    line(t.labels.paid, t.total.paid);
+    rows.push({ kind:'grand', label: t.labels.net, value: t.net });
+    if(t.rows.length){
+      rows.push({ kind:'section', label:'Posted to a tax account' });
+      t.rows.forEach(function(r){
+        rows.push({ kind:'account', label: r.account + ' \u00b7 collected', full: r.account,
+                    depth:0, leaf:true, value: r.collected });
+        rows.push({ kind:'account', label: r.account + ' \u00b7 ' + t.labels.paidShort, full: r.account,
+                    depth:0, leaf:true, value: r.paid });
+        rows.push({ kind:'total', label: r.account + ' \u00b7 net', value: r.collected - r.paid });
+      });
+    }
+    if(t.anyCode){
+      rows.push({ kind:'section', label:'By tax code' });
+      t.codes.forEach(function(x){
+        var nm = x.code || 'No tax code on the entry';
+        line(nm + ' \u00b7 collected', x.collected);
+        line(nm + ' \u00b7 ' + t.labels.paidShort, x.paid);
+        rows.push({ kind:'total', label: nm + ' \u00b7 net', value: x.collected - x.paid });
+      });
+    }
+    return m;
+  }
+
+  m.title = 'Profit and loss';
+  m.period = from + ' to ' + to;
+  m.columns = ['Amount'];
+  var rootP = buildTree(LEDGER.postings, FROM, TO);
+  var income = pushSection(rootP, 'Income', 'Income', ccy, rows);
+  rows.push({ kind:'total', label:'Total income', value: income });
+  var expense = pushSection(rootP, 'Expenses', 'Expenses', ccy, rows);
+  rows.push({ kind:'total', label:'Total expenses', value: expense });
+  rows.push({ kind:'grand', label:'Net income',
+              value: (SIGN === 'nat') ? (income + expense) : (income - expense) });
+  return m;
+}
+
+/* Exports and printing always cover the whole tree, never just what is
+   expanded on screen. */
+function withFullTree(fn){
+  var keep = COLLAPSED; COLLAPSED = {};
+  try { return fn(); } finally { COLLAPSED = keep; }
+}
+
+/* ============================================================ CSV */
+function csvCell(v){
+  var s = (v === null || v === undefined) ? '' : String(v);
+  return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
+}
+function csvFor(model){
+  var multi = model.columns.length === 2;
+  var out = [], section = '';
+  out.push((multi ? ['Section','Account','Name','Level','Row','Debit','Credit']
+                  : ['Section','Account','Name','Level','Row', model.columns[0]]).map(csvCell).join(','));
+  model.rows.forEach(function(r){
+    if(r.kind === 'section'){ section = r.label; return; }
+    if(r.kind === 'note') return;
+    var acct = r.kind === 'account' ? (r.full === '__earnings__' ? '' : r.full) : '';
+    var type = r.kind === 'account' ? (r.leaf ? 'Account' : 'Subtotal')
+             : r.kind === 'total' ? 'Total' : 'Grand total';
+    var row = [section, acct, r.label, r.kind === 'account' ? r.depth + 1 : '', type];
+    if(multi) row.push(fromM(r.debit || 0).toFixed(2), fromM(r.credit || 0).toFixed(2));
+    else row.push(fromM(r.value || 0).toFixed(2));
+    out.push(row.map(csvCell).join(','));
+  });
+  return '﻿' + out.join('\r\n') + '\r\n';
+}
+
+/* ============================================================ PDF
+   Written by hand against the PDF 1.4 spec: no library, no network, and
+   only the base-14 fonts every reader already has. */
+var PG = { w:612, h:792, ml:54, mr:54, mt:54, mb:54 };
+var FONTS = { hb:'/F1', c:'/F2', cb:'/F3' };
+function cw(size){ return size * 0.6; }                       // Courier advance width
+
+function pdfStr(s){
+  var out = '';
+  s = String(s).replace(/→/g,'->').replace(/[–—]/g,'-');
+  for(var i = 0; i < s.length; i++){
+    var c = s.charCodeAt(i);
+    if(c === 40 || c === 41 || c === 92) out += '\\' + s[i];
+    else if(c < 32) out += ' ';
+    else if(c < 127) out += s[i];
+    else if(c < 256) out += '\\' + ('000' + c.toString(8)).slice(-3);
+    else out += '?';
+  }
+  return out;
+}
+function T(font, size, x, y, s){
+  return 'BT ' + font + ' ' + size + ' Tf 1 0 0 1 ' + x.toFixed(2) + ' ' + y.toFixed(2) +
+         ' Tm (' + pdfStr(s) + ') Tj ET\n';
+}
+function TR(font, size, right, y, s){         // right-aligned, Courier metrics
+  return T(font, size, right - cw(size) * String(s).length, y, s);
+}
+function LINE(x1, y1, x2, y2, w, g){
+  return (g === undefined ? 0 : g) + ' G ' + w + ' w ' + x1.toFixed(2) + ' ' + y1.toFixed(2) +
+         ' m ' + x2.toFixed(2) + ' ' + y2.toFixed(2) + ' l S\n';
+}
+
+function pdfPagesFor(model, entity, fileLabel, stamp){
+  var L = PG.ml, R = PG.w - PG.mr;
+  var nCol = model.columns.length;
+  var colW = 92, gap = 10;
+  var colRight = [];
+  for(var i = 0; i < nCol; i++) colRight.push(R - (nCol - 1 - i) * (colW + gap));
+  var nameMax = colRight[0] - colW - gap - L - 6;
+
+  var pages = [], buf = '', y = 0, first = true;
+
+  function colHeads(){
+    buf += T(FONTS.cb, 7, L, y, 'ACCOUNT');
+    model.columns.forEach(function(c, i){ buf += TR(FONTS.cb, 7, colRight[i], y, c.toUpperCase()); });
+    y -= 5;
+    buf += LINE(L, y, R, y, 0.7, 0.25);
+    y -= 13;
+  }
+  function newPage(){
+    if(buf) pages.push(buf);
+    buf = ''; y = PG.h - PG.mt;
+    if(first){
+      buf += T(FONTS.hb, 13, L, y, entity); y -= 7;
+      buf += LINE(L, y, R, y, 1.1, 0); y -= 20;
+      buf += T(FONTS.hb, 10.5, L, y, model.title); y -= 12;
+      buf += T(FONTS.c, 8, L, y, model.period + '  ' + model.ccy); y -= 18;
+      first = false;
+    } else {
+      buf += T(FONTS.c, 8, L, y, entity + ' — ' + model.title + ' (continued)'); y -= 16;
+    }
+    colHeads();
+  }
+  function room(n){ if(y - n < PG.mb + 22) newPage(); }
+  function clip(s, size){
+    var max = Math.floor(nameMax / cw(size));
+    return s.length > max ? s.slice(0, Math.max(1, max - 1)) + '…' : s;
+  }
+
+  newPage();
+  model.rows.forEach(function(r){
+    if(r.kind === 'section'){
+      room(30); y -= 8;
+      buf += T(FONTS.hb, 8, L, y, r.label.toUpperCase());
+      y -= 4; buf += LINE(L, y, R, y, 0.7, 0.25); y -= 12;
+      return;
+    }
+    if(r.kind === 'note'){
+      room(22); y -= 4;
+      buf += T(FONTS.c, 8, L, y, r.label); y -= 12;
+      return;
+    }
+    room(16);
+    var bold = (r.kind === 'total' || r.kind === 'grand');
+    var font = bold ? FONTS.cb : FONTS.c, size = 8.5;
+    if(r.kind === 'grand'){ y -= 3; buf += LINE(L, y + 9, R, y + 9, 1.1, 0); }
+    else if(r.kind === 'total'){ buf += LINE(L, y + 9, R, y + 9, 0.6, 0.35); }
+    var indent = r.kind === 'account' ? r.depth * 11 : 0;
+    buf += T(font, size, L + indent, y, clip(r.label, size));
+    if(model.columns.length === 2){
+      if(r.debit)  buf += TR(font, size, colRight[0], y, fmt(r.debit));
+      if(r.credit) buf += TR(font, size, colRight[1], y, fmt(r.credit));
+      if(r.kind === 'account' && !r.debit && !r.credit)
+        buf += TR(font, size, colRight[0], y, '-');
+    } else {
+      buf += TR(font, size, colRight[0], y, fmt(r.value || 0));
+    }
+    y -= 13;
+    if(r.kind !== 'grand') buf += LINE(L, y + 8.5, R, y + 8.5, 0.35, 0.82);
+  });
+
+  buf += LINE(L, PG.mb + 14, R, PG.mb + 14, 0.5, 0.6);
+  buf += T(FONTS.c, 7, L, PG.mb + 4, fileLabel);
+  buf += TR(FONTS.c, 7, R, PG.mb + 4, 'Printed ' + stamp);
+  pages.push(buf);
+  return pages;
+}
+
+function buildPDF(models, entity, fileLabel, stamp){
+  var streams = [];
+  models.forEach(function(m){
+    pdfPagesFor(m, entity, fileLabel, stamp).forEach(function(s){ streams.push(s); });
+  });
+  var n = streams.length;
+  var objs = [];
+  objs[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+  var kids = [];
+  for(var i = 0; i < n; i++) kids.push((6 + i) + ' 0 R');
+  objs[2] = '<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + n + ' >>';
+  objs[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+  objs[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>';
+  objs[5] = '<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold /Encoding /WinAnsiEncoding >>';
+  for(var p = 0; p < n; p++){
+    objs[6 + p] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + PG.w + ' ' + PG.h + '] ' +
+      '/Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents ' + (6 + n + p) + ' 0 R >>';
+    objs[6 + n + p] = '<< /Length ' + streams[p].length + ' >>\nstream\n' + streams[p] + 'endstream';
+  }
+  var out = '%PDF-1.4\n', offsets = [];
+  for(var k = 1; k < objs.length; k++){
+    offsets[k] = out.length;
+    out += k + ' 0 obj\n' + objs[k] + '\nendobj\n';
+  }
+  var xref = out.length;
+  out += 'xref\n0 ' + objs.length + '\n0000000000 65535 f \n';
+  for(var j = 1; j < objs.length; j++)
+    out += ('0000000000' + offsets[j]).slice(-10) + ' 00000 n \n';
+  out += 'trailer\n<< /Size ' + objs.length + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n';
+  return out;
+}
+
+/* ============================================================ sales tax */
+/* GST/HST and the provincial taxes are told apart by account name. An account
+   named only Sales-Tax files with GST/HST, since that is the federal return. */
+var GSTHST_RE  = /(^|[^A-Za-z])(GST|HST)([^A-Za-z]|$)/i;
+var PROVTAX_RE = /(^|[^A-Za-z])(QST|PST|RST|TVQ)([^A-Za-z]|$)/i;
+var NOTAX_CODE_RE = /zero[- ]?rated|exempt|out of scope/i;
+/* Rates where only the federal tax is posted and the provincial tax stays inside the
+   price. gnum is the federal share of the same tax-included total, so the two come
+   apart cleanly: on 112.00 at GST 5% with PST 7%, GST is 5.00 and PST is 7.00. */
+var PROV_IN_PRICE = {
+  'GST 5% (no QST registration)': { num: 9.975, gnum: 5, den: 114.975, name: 'QST 9.975%', prov: 'qc' },
+  'GST 5% (PST 7% in price)':     { num: 7,     gnum: 5, den: 112,     name: 'PST 7%',     prov: 'bc' },
+  'GST 5% (PST 6% in price)':     { num: 6,     gnum: 5, den: 111,     name: 'PST 6%',     prov: 'sk' },
+  'RST 7% (Manitoba) in price':   { num: 7,     gnum: 5, den: 112,     name: 'RST 7%',     prov: 'mb' }
+};
+/* a rate off a tax-included total, rounded half up to the cent, sign kept */
+function rateOn(grossM, num, den){
+  var sign = grossM < 0 ? -1 : 1;
+  return sign * Math.round(Math.abs(grossM) / 1e4 * num / den + 1e-9) * 1e4;
+}
+function taxAcctKind(a){
+  if(GSTHST_RE.test(a))  return 'gst';
+  if(PROVTAX_RE.test(a)) return 'prov';
+  return 'gst';
+}
+function taxViewAccounts(kind){
+  var seen = {};
+  Object.keys(LEDGER.opens).forEach(function(a){ if(TAX_ACCT_RE.test(a)) seen[a] = 1; });
+  LEDGER.postings.forEach(function(p){ if(TAX_ACCT_RE.test(p.account)) seen[p.account] = 1; });
+  return Object.keys(seen).filter(function(a){ return taxAcctKind(a) === kind; }).sort();
+}
+/* A credit on a tax account is tax charged to a customer; a debit is tax paid to a
+   supplier, which federally is an input tax credit. Both are read off the tax
+   account itself, so the figures do not depend on how the other legs are coded. */
+function taxModelData(){
+  var ccy = LEDGER.primary, kind = TAXVIEW === 'prov' ? 'prov' : 'gst';
+  var accts = taxViewAccounts(kind), on = {}, rows = [], codes = {}, anyCode = false;
+  var total = { collected: 0, paid: 0, n: 0 };
+  accts.forEach(function(a){ on[a] = { account: a, collected: 0, paid: 0, n: 0 }; });
+  LEDGER.postings.forEach(function(p){
+    if(!on[p.account] || !p.weight || p.weight.ccy !== ccy) return;
+    var d = p.txn.date;
+    if(FROM && d < FROM) return;
+    if(TO && d > TO) return;
+    var m = toM(p.weight.n), e = on[p.account];
+    var code = (p.txn.meta && p.txn.meta['tax-code']) || '';
+    if(code) anyCode = true;
+    var key = code || '￿';
+    var c = codes[key] || (codes[key] = { code: code, collected: 0, paid: 0, n: 0 });
+    e.n++; total.n++; c.n++;
+    if(m < 0){ e.collected += -m; total.collected += -m; c.collected += -m; }
+    else     { e.paid      +=  m; total.paid      +=  m; c.paid      +=  m; }
+  });
+  accts.forEach(function(a){ if(on[a].n) rows.push(on[a]); });
+  var codeRows = Object.keys(codes).sort().map(function(k){ return codes[k]; });
+
+  /* Quebec, BC, Manitoba and Saskatchewan entries post only the federal tax and leave
+     the provincial tax inside the price. In the provincial view, work it out from the
+     tax code and show the federal half beside it, so the whole tax is accounted for
+     across the two views. Entries that already post to a provincial account are left
+     alone, or they would be counted twice. */
+  var inprice = [], fedrows = [], ipTot = { collected: 0, paid: 0 }, fedTot = { collected: 0, paid: 0 };
+  if(kind === 'prov'){
+    var ipBy = {};
+    LEDGER.txns.forEach(function(t){
+      if(FROM && t.date < FROM) return;
+      if(TO && t.date > TO) return;
+      var code = (t.meta && t.meta['tax-code']) || '';
+      if(!code) return;
+      var r = PROV_IN_PRICE[code.replace(/,\s*ITC at 50%$/i, '')];
+      if(!r) return;
+      var already = t.postings.some(function(q){
+        return TAX_ACCT_RE.test(q.account) && taxAcctKind(q.account) === 'prov'; });
+      if(already) return;
+      var tp = taxParts(t);
+      if(tp.why || tp.ccy !== ccy || !tp.gross) return;
+      var e = ipBy[r.name] || (ipBy[r.name] = { name: r.name, order: -r.num, prov: r.prov,
+        collected: 0, paid: 0, fedCollected: 0, fedPaid: 0, n: 0 });
+      var prov = rateOn(tp.gross, r.num, r.den), fed = rateOn(tp.gross, r.gnum, r.den);
+      var c = codes[code] || (codes[code] = { code: code, collected: 0, paid: 0, n: 0 });
+      anyCode = true; e.n++; c.n++; total.n++;
+      if(prov < 0){ e.collected += -prov; ipTot.collected += -prov; c.collected += -prov; }
+      else        { e.paid      +=  prov; ipTot.paid      +=  prov; c.paid      +=  prov; }
+      if(fed  < 0){ e.fedCollected += -fed; fedTot.collected += -fed; }
+      else        { e.fedPaid      +=  fed; fedTot.paid      +=  fed; }
+    });
+    inprice = Object.keys(ipBy).map(function(k){ return ipBy[k]; })
+      .sort(function(a, b){ return a.order - b.order; });
+    codeRows = Object.keys(codes).sort().map(function(k){ return codes[k]; });
+    fedrows = inprice;
+    total.collected += ipTot.collected;
+    total.paid      += ipTot.paid;
+  }
+
+  /* One bucket per province. Sales follow the tax: revenue counts for a province
+     only when the entry carries that province's tax account or tax code, so each
+     return's "total sales" box is that province's sales and not the whole year. */
+  var provs = [], unassigned = 0;
+  if(kind === 'prov'){
+    var byP = {};
+    var pbucket = function(id){
+      return byP[id] || (byP[id] = { id: id, sales: 0, inSales: 0, collected: 0, paid: 0,
+                                     srcBy: {}, src: [] });
+    };
+    var psrc = function(e, key, label){
+      var r = e.srcBy[key];
+      if(!r){ r = e.srcBy[key] = { label: label, collected: 0, paid: 0 }; e.src.push(r); }
+      return r;
+    };
+    LEDGER.postings.forEach(function(q){
+      if(!on[q.account] || !q.weight || q.weight.ccy !== ccy) return;
+      if(FROM && q.txn.date < FROM) return;
+      if(TO && q.txn.date > TO) return;
+      var code = (q.txn.meta && q.txn.meta['tax-code']) || '';
+      var id = provinceFor(q.account, code);
+      if(!id){ unassigned += Math.abs(toM(q.weight.n)); return; }
+      var e = pbucket(id), sv = psrc(e, 'a:' + q.account, q.account), m = toM(q.weight.n);
+      if(m < 0){ e.collected += -m; sv.collected += -m; } else { e.paid += m; sv.paid += m; }
+    });
+    inprice.forEach(function(r){
+      if(!r.prov){ unassigned += r.collected + r.paid; return; }
+      var e = pbucket(r.prov), sv = psrc(e, 'r:' + r.name, r.name + ' worked out of the price');
+      e.collected += r.collected; sv.collected += r.collected;
+      e.paid      += r.paid;      sv.paid      += r.paid;
+      e.inSales   += r.collected;   /* still sitting inside the income line */
+    });
+    LEDGER.postings.forEach(function(q){
+      if(q.account.split(':')[0] !== 'Income') return;
+      if(!q.weight || q.weight.ccy !== ccy) return;
+      if(FROM && q.txn.date < FROM) return;
+      if(TO && q.txn.date > TO) return;
+      var id = txnProvince(q.txn);
+      if(id && byP[id]) byP[id].sales += -toM(q.weight.n);
+    });
+    PROVINCES.forEach(function(pv){
+      var e = byP[pv.id];
+      if(!e || !(e.collected || e.paid || e.sales)) return;
+      /* where the tax was never posted it is still part of the income line, so
+         take it out: the return wants sales before tax */
+      e.sales = Math.max(0, e.sales - e.inSales);
+      e.p = pv; provs.push(e);
+    });
+  }
+
+  /* Line 101 split in two. A sale is taxable when its tax code says so, or, with no
+     tax code on the entry, when the entry carries a posting to one of these tax
+     accounts. Everything else — exempt, zero-rated, out of scope — falls to line 91. */
+  var sales90 = 0, sales91 = 0;
+  LEDGER.postings.forEach(function(p){
+    if(p.account.split(':')[0] !== 'Income') return;
+    if(!p.weight || p.weight.ccy !== ccy) return;
+    var d = p.txn.date;
+    if(FROM && d < FROM) return;
+    if(TO && d > TO) return;
+    var code = (p.txn.meta && p.txn.meta['tax-code']) || '';
+    var taxed = code ? !NOTAX_CODE_RE.test(code)
+                     : p.txn.postings.some(function(q){ return TAX_ACCT_RE.test(q.account); });
+    if(taxed) sales90 += -toM(p.weight.n); else sales91 += -toM(p.weight.n);
+  });
+  var sales = sales90 + sales91;
+
+  var labels = kind === 'gst' ? {
+    heading:      'GST/HST',
+    sales:        'Sales and other revenue (line 101)',
+    taxableSales: 'Taxable sales (line 90)',
+    otherSales:   'Exempt, zero-rated and out-of-scope revenue (line 91)',
+    collected:    'GST/HST collected or collectible (line 103)',
+    paid:         'Input tax credits (line 106)',
+    paidShort:    'input tax credits',
+    paidCol:      'Input tax credits',
+    net:          'Net tax (line 109)'
+  } : {
+    heading:      'Provincial',
+    sales:        'Sales and other revenue',
+    taxableSales: 'Taxable sales',
+    otherSales:   'Exempt, zero-rated and out-of-scope revenue',
+    collected:    'Provincial tax collected or collectible',
+    paid:         'Provincial tax paid on purchases',
+    paidShort:    'tax paid',
+    paidCol:      'Tax paid',
+    net:          'Net'
+  };
+  return { kind: kind, ccy: ccy, accts: accts, rows: rows, codes: codeRows, anyCode: anyCode,
+           inprice: inprice, fedrows: fedrows, ipTot: ipTot, fedTot: fedTot,
+           provs: provs, unassigned: unassigned,
+           total: total, sales: sales, sales90: sales90, sales91: sales91,
+           net: total.collected - total.paid, labels: labels };
+}
+
+function taxCell(m, drill, ccy, side){
+  var cls = 'amt' + (m === 0 ? ' zero' : (m < 0 ? ' neg' : ''));
+  if(!drill || !m) return '<span class="' + cls + '">' + (m ? fmt(m) : '—') + '</span>';
+  return '<button class="' + cls + ' clickable" data-drill="' + esc(drill) +
+         '" data-ccy="' + esc(ccy) + '"' + (side ? ' data-side="' + side + '"' : '') +
+         '><span class="u">' + fmt(m) + '</span></button>';
+}
+function taxStat(m, strong){
+  return '<span class="amt' + (strong ? ' strong' : '') +
+    (m === 0 ? ' zero' : (m < 0 ? ' neg' : '')) + '">' + (m ? fmt(m) : '—') + '</span>';
+}
+function taxRow(label, cells, opts){
+  opts = opts || {};
+  var cls = opts.grand ? 'grand' : opts.total ? 'total' : 'rowhover';
+  var name = opts.strongLabel ? '<span class="tot-label">' + esc(label) + '</span>'
+                              : '<span class="seg-name">' + esc(label) + '</span>';
+  return '<tr class="' + cls + '">' + td() + '<div class="arow">' +
+    '<div class="aname leafname" style="--d:' + (opts.depth || 0) + '">' + name + '</div>' +
+    cells.map(function(c){ return '<div class="amtcell">' + c + '</div>'; }).join('') +
+    '</div></td></tr>';
+}
+
+function renderSalesTax(){
+  var t = taxModelData(), ccy = t.ccy, L = t.labels, net = t.net;
+  if(t.kind === 'prov') return renderProvincialTax(t);
+  var head = '<div class="rpt-head"><h2>Sales tax</h2><div class="period">' +
+    esc(L.heading) + ' · ' + esc(FROM || LEDGER.minDate) + ' → ' + esc(TO || LEDGER.maxDate) +
+    ' · ' + esc(ccy) + '</div></div>';
+
+  if(!t.accts.length && !t.inprice.length){
+    NCOL = 2;
+    return head +
+      '<p class="allclear"><strong>No ' + esc(L.heading) + ' accounts in this ledger.</strong> ' +
+      'Columnar reads this report off liability accounts whose names carry ' +
+      (t.kind === 'gst' ? 'GST, HST or Sales-Tax' : 'QST, PST or RST') +
+      (t.kind === 'gst' ? '' : ', and off entries whose tax code puts a provincial rate inside the price') +
+      '.</p>' +
+      '<p class="hint">Tax comes from the tax accounts themselves: a credit is tax charged on a ' +
+      'sale, a debit is tax paid on a purchase.</p>';
+  }
+
+  var verdict = t.kind === 'prov'
+    ? 'Over this period ' + fmt(t.total.collected) + ' ' + ccy + ' was collected and ' +
+      fmt(t.total.paid) + ' ' + ccy + ' paid.'
+    : net > 0 ? fmt(net) + ' ' + ccy + ' is payable for this period.'
+    : net < 0 ? fmt(-net) + ' ' + ccy + ' is refundable for this period.'
+    : 'Nothing is payable or refundable for this period.';
+  var one = (t.rows.length === 1 && !t.inprice.length) ? t.rows[0].account : '';
+
+  NCOL = 2;
+  var s = ['<tr class="section">' + td() + 'Return summary</td></tr>'];
+  s.push(taxRow(L.sales,        [taxCell(t.sales, 'Income', ccy, '')]));
+  s.push(taxRow(L.taxableSales, [taxStat(t.sales90)], { depth: 1 }));
+  s.push(taxRow(L.otherSales,   [taxStat(t.sales91)], { depth: 1 }));
+  s.push(taxRow(L.collected,    [taxCell(t.total.collected, one, ccy, 'cr')]));
+  s.push(taxRow(L.paid,         [taxCell(t.total.paid, one, ccy, 'dr')]));
+  s.push(taxRow(L.net,       [taxStat(net, true)], { grand: true, strongLabel: true }));
+  var tbl1 = '<div class="tablewrap"><table class="rpt"><thead><tr><th class="acct">Line</th>' +
+    '<th class="numh">Amount</th></tr></thead><tbody>' + s.join('') + '</tbody></table></div>';
+
+  NCOL = 4;
+  var cols3 = '<th class="numh">Collected</th><th class="numh">' + esc(L.paidCol) +
+              '</th><th class="numh">Net</th>';
+  var wrap3 = function(first, body){
+    return '<div class="tablewrap"><table class="rpt wide3"><thead><tr><th class="acct">' +
+      esc(first) + '</th>' + cols3 + '</tr></thead><tbody>' + body.join('') + '</tbody></table></div>';
+  };
+  var plain3 = function(r){
+    return [taxStat(r.collected), taxStat(r.paid), taxStat(r.collected - r.paid)];
+  };
+
+  /* Everything that makes up the tax, in one table: what was posted to a tax account,
+     and — in the provincial view — what had to be worked out of a tax-included price. */
+  var a = [];
+  if(t.rows.length){
+    a.push('<tr class="section">' + td() +
+      (t.inprice.length ? 'Posted to a tax account' : 'By account') + '</td></tr>');
+    t.rows.forEach(function(r){
+      a.push(taxRow(r.account, [
+        taxCell(r.collected, r.account, ccy, 'cr'),
+        taxCell(r.paid,      r.account, ccy, 'dr'),
+        taxCell(r.collected - r.paid, r.account, ccy, '')
+      ]));
+    });
+  }
+  if(t.inprice.length){
+    a.push('<tr class="section">' + td() + 'Worked out of the price</td></tr>');
+    t.inprice.forEach(function(r){ a.push(taxRow(r.name, plain3(r))); });
+  }
+  if(t.rows.length + t.inprice.length > 1)
+    a.push(taxRow('Total ' + L.heading.toLowerCase(),
+      [taxStat(t.total.collected, true), taxStat(t.total.paid, true), taxStat(net, true)],
+      { total: true, strongLabel: true }));
+  var tbl2 = wrap3(t.inprice.length ? 'Account or rate' : 'Account', a);
+
+  /* The federal half of those same combined rates, kept apart: it is not provincial
+     tax and it is already counted in the GST/HST view. */
+  var tbl2b = '';
+  if(t.inprice.length){
+    var fd = ['<tr class="section">' + td() +
+      'Federal GST on those same entries — counted in the GST/HST view</td></tr>'];
+    t.fedrows.forEach(function(r){
+      fd.push(taxRow(r.name.replace(/ in the price$/, ''),
+        [taxStat(r.fedCollected), taxStat(r.fedPaid), taxStat(r.fedCollected - r.fedPaid)]));
+    });
+    if(t.fedrows.length > 1)
+      fd.push(taxRow('Total federal GST in those prices',
+        [taxStat(t.fedTot.collected, true), taxStat(t.fedTot.paid, true),
+         taxStat(t.fedTot.collected - t.fedTot.paid, true)], { total: true, strongLabel: true }));
+    tbl2b = wrap3('Rate', fd);
+  }
+  var tblTot = '';
+
+  var tbl3 = '';
+  if(t.anyCode){
+    var c = ['<tr class="section">' + td() + 'By tax code</td></tr>'];
+    t.codes.forEach(function(x){
+      c.push(taxRow(x.code || 'No tax code on the entry',
+        [taxStat(x.collected), taxStat(x.paid), taxStat(x.collected - x.paid)]));
+    });
+    tbl3 = '<div class="tablewrap"><table class="rpt wide3"><thead><tr><th class="acct">Tax code</th>' +
+      cols3 + '</tr></thead><tbody>' + c.join('') + '</tbody></table></div>';
+  }
+
+  var hint = t.kind === 'gst'
+    ? 'Line numbers follow the GST34 return. Line 90 is revenue whose entry carries GST/HST or ' +
+      'a rated tax code; line 91 is the rest — exempt, zero-rated and out of scope. Collected is ' +
+      'the credits posted to the GST/HST accounts over the period, input tax credits are the ' +
+      'debits, so with no adjustments entered line 105 equals 103 and line 108 equals 106. The ' +
+      'CRA puts zero-rated supplies made in Canada on line 90, so check that split before you file. '
+    : 'Tax posted to a provincial account is read off that account. Where the tax code puts a ' +
+      'provincial rate inside the price — Quebec, BC, Manitoba, Saskatchewan — only the federal ' +
+      'tax is posted, so the provincial share is worked out of the tax-included total here and ' +
+      'the federal share is shown beside it, where it belongs to the GST/HST view. QST is ' +
+      'recoverable if you are registered for it; PST and RST paid on purchases are normally a ' +
+      'cost rather than a credit, so the net line reconciles the tax instead of giving a return ' +
+      'figure. ';
+  return head + tbl1 + tbl2 + tbl2b + tblTot + tbl3 + '<p class="hint">' + hint + esc(verdict) + '</p>';
+}
+
+/* ---- the four provinces that run their own sales tax -----------------------
+   Return layouts, and which lines Columnar can fill. Sources: BC's own return
+   guide (gov.bc.ca, boxes A-K); Saskatchewan's PST return instructions, from a
+   file on an "inactivated" path, so its boxes are marked unconfirmed; Manitoba
+   Bulletin RST 004 (June 2024), which names only line 1 and confirms there is no
+   longer a commission; Quebec's QST line numbers could not be verified, so none
+   are printed. Only QST is recoverable — PST and RST paid to a supplier are a
+   cost, and what the return wants is tax SELF-ASSESSED on untaxed purchases. */
+var PROVINCES = [
+  { id:'bc', name:'British Columbia', tax:'PST', rate:'7%', form:'FIN 400',
+    recoverable:false, verified:'boxes as published in the BC PST return guide',
+    re:/(^|[^A-Za-z])(BC|British[- ]?Columbia)([^A-Za-z]|$)/i },
+  { id:'sk', name:'Saskatchewan', tax:'PST', rate:'6%', form:'',
+    recoverable:false, verified:'boxes from an archived copy of the return instructions — check them against the current form',
+    re:/(^|[^A-Za-z])(SK|Sask\.?|Saskatchewan)([^A-Za-z]|$)/i },
+  { id:'mb', name:'Manitoba', tax:'RST', rate:'7%', form:'',
+    recoverable:false, verified:'only line 1 is an official label; the rest are plain descriptions',
+    re:/(^|[^A-Za-z])(MB|Man\.?|Manitoba)([^A-Za-z]|$)/i },
+  { id:'qc', name:'Quebec', tax:'QST', rate:'9.975%', form:'FPZ-500-V',
+    recoverable:true, verified:'line numbers left off — they could not be checked against Revenu Québec',
+    re:/(^|[^A-Za-z])(QC|Qu[eé]bec|Quebec)([^A-Za-z]|$)/i }
+];
+function province(id){
+  for(var i = 0; i < PROVINCES.length; i++) if(PROVINCES[i].id === id) return PROVINCES[i];
+  return null;
+}
+/* Which province an amount belongs to. The account name wins, because it is the
+   one thing the bookkeeper chose on purpose; then the tax name (QST is Quebec,
+   RST is Manitoba); then the rate on the tax code (6% is only Saskatchewan). */
+function provinceFor(acct, code){
+  var a = acct || '';
+  for(var i = 0; i < PROVINCES.length; i++) if(PROVINCES[i].re.test(a)) return PROVINCES[i].id;
+  if(/QST|TVQ/i.test(a)) return 'qc';
+  if(/RST/i.test(a)) return 'mb';
+  var r = code ? PROV_IN_PRICE[String(code).replace(/,\s*ITC at 50%$/i, '')] : null;
+  if(r) return r.prov;
+  if(/PST/i.test(a)) return 'bc';
+  return '';
+}
+/* the province an entry belongs to: its provincial tax account, else its tax code */
+function txnProvince(t){
+  var code = (t.meta && t.meta['tax-code']) || '';
+  for(var i = 0; i < t.postings.length; i++){
+    var a = t.postings[i].account;
+    if(TAX_ACCT_RE.test(a) && taxAcctKind(a) === 'prov') return provinceFor(a, code);
+  }
+  return code ? provinceFor('', code) : '';
+}
+function fmtOr(m, dash){ return m ? fmt(m) : (dash || '—'); }
+
+/* one province's return, as far as the ledger can fill it */
+function provinceLines(p, f){
+  var you = 'you supply', calc = '';
+  if(p.id === 'bc') return {
+    rows: [
+      ['A', 'Total Sales and Leases (excluding PST and GST)', f.sales, ''],
+      ['B', 'PST Collectable on Sales and Leases',            f.collected, ''],
+      ['C', 'Commission',                                     null, 'eTaxBC works this out'],
+      ['D', 'Net PST Due on Sales and Leases',                f.collected, 'B − C'],
+      ['E', 'Purchase and Lease Price of Taxable Goods, Software and Services', null, you],
+      ['F', 'PST Due on Purchases and Leases',                null, you],
+      ['G', 'PST Payable Before Adjustments',                 f.collected, 'D + F'],
+      ['H', 'PST on Bad Debt Write-Off',                      null, you],
+      ['I', 'PST on Amounts Refunded or Credited to Customers', null, you],
+      ['J', 'Total Adjustments',                              null, 'H + I'],
+      ['K', 'Total Amount Due',                               f.collected, 'G − J']
+    ],
+    note: 'Boxes E and F are PST you owe on things you bought without paying PST. That is not ' +
+          'the same as PST a supplier charged you, so Columnar leaves them for you.'
+  };
+  if(p.id === 'sk') return {
+    rows: [
+      ['A', 'Total Sales',       f.sales, ''],
+      ['B', 'Net Tax Collected', f.collected, 'less any internal PST credits'],
+      ['C', 'Consumption Tax',   null, you],
+      ['D', 'Net Tax Payable',   f.collected, 'B + C']
+    ],
+    note: 'Box C is tax on goods taken from inventory or bought from a supplier who charged none. ' +
+          'Boxes E to G on the form are the balance owing and the payment, so they are not here.'
+  };
+  if(p.id === 'mb') return {
+    rows: [
+      ['',  'Total sales',                 f.sales, 'not an official line'],
+      ['1', 'Tax Collectable on Sales',    f.collected, ''],
+      ['',  'RST on goods and services taken for own use', null, you],
+      ['',  'Total due',                   f.collected, 'not an official line']
+    ],
+    note: 'Manitoba dropped the vendor commission in June 2024, so nothing is deducted. ' +
+          'Line 1 is the official label; the other three are descriptions, not form lines.'
+  };
+  return {
+    rows: [
+      ['', 'Sales and other revenue',     f.sales, ''],
+      ['', 'QST collected or collectible', f.collected, ''],
+      ['', 'Input tax refunds (ITRs)',     f.paid, ''],
+      ['', 'Net QST',                      f.collected - f.paid, '']
+    ],
+    note: 'QST is the one provincial tax you get back, so tax paid to suppliers is an input tax ' +
+          'refund here. Line numbers are left off until they can be checked against the form.'
+  };
+}
+
+function provRow(label, m, opts){
+  opts = opts || {};
+  var box = opts.box ? '<span class="boxno">' + esc(opts.box) + '</span>' : '<span class="boxno"></span>';
+  var hint = opts.hint ? ' <span class="rowhint">· ' + esc(opts.hint) + '</span>' : '';
+  var cls = opts.grand ? 'grand' : opts.total ? 'total' : 'rowhover';
+  var cell = (m === null || m === undefined)
+    ? '<span class="amt zero">—</span>'
+    : '<span class="amt' + (opts.grand || opts.total ? ' strong' : '') +
+      (m === 0 ? ' zero' : (m < 0 ? ' neg' : '')) + '">' + fmtOr(m) + '</span>';
+  return '<tr class="' + cls + '">' + td() + '<div class="arow">' +
+    '<div class="aname leafname" style="--d:0">' + box +
+      '<span class="seg-name">' + esc(label) + hint + '</span></div>' +
+    '<div class="amtcell">' + cell + '</div></div></td></tr>';
+}
+function renderProvincialTax(t){
+  var ccy = t.ccy;
+  var head = '<div class="rpt-head"><h2>Sales tax</h2><div class="period">Provincial · ' +
+    esc(FROM || LEDGER.minDate) + ' → ' + esc(TO || LEDGER.maxDate) + ' · ' + esc(ccy) +
+    '</div></div>';
+  NCOL = 2;
+  if(!t.provs.length)
+    return head + '<p class="allclear"><strong>No provincial sales tax in this period.</strong> ' +
+      'Columnar reports British Columbia, Saskatchewan, Manitoba and Quebec from accounts named ' +
+      'for the tax or the province, and from entries whose tax code carries a provincial rate.</p>' +
+      '<p class="hint">Ontario and the Atlantic provinces are in the GST/HST view, and Alberta and ' +
+      'the territories have no provincial sales tax.</p>';
+
+  var out = '';
+  t.provs.forEach(function(pr){
+    var p = pr.p, L = provinceLines(p, pr), body = [];
+    L.rows.forEach(function(r){
+      body.push(provRow(r[1], r[2], { box: r[0], hint: r[3] }));
+    });
+    if(!pr.collected && pr.paid)
+      body.push('<tr>' + td() + '<div class="arow"><div class="aname" style="--d:0">' +
+        '<span class="rowhint">No ' + esc(p.tax) + ' was charged on sales this period. This block ' +
+        'is here because ' + esc(p.tax) + ' was paid on purchases.</span></div></div></td></tr>');
+    body.push('<tr class="section">' + td() + 'Where these figures come from</td></tr>');
+    pr.src.forEach(function(sv){
+      if(sv.collected) body.push(provRow(sv.label + ' · collected', sv.collected, {}));
+      if(sv.paid) body.push(provRow(sv.label + ' · ' +
+        (p.recoverable ? 'input tax refunds' : 'paid to suppliers'), sv.paid, {}));
+    });
+    if(!p.recoverable && pr.paid)
+      body.push(provRow('Not on the return: ' + p.tax + ' paid to suppliers is a cost, already in your expenses',
+        pr.paid, { total: true }));
+    body.push('<tr>' + td() + '<div class="arow"><div class="aname" style="--d:0">' +
+      '<span class="rowhint">' + esc(L.note) + ' Source: ' + esc(p.verified) + '.</span>' +
+      '</div></div></td></tr>');
+    out += '<div class="tablewrap"><table class="rpt"><thead><tr><th class="acct">' +
+      esc(p.name + ' — ' + p.tax + ' ' + p.rate + (p.form ? ' · ' + p.form : '')) + '</th>' +
+      '<th class="numh">Amount</th></tr></thead><tbody>' + body.join('') + '</tbody></table></div>';
+  });
+
+  var hint = 'One block per province with activity, each on its own return. Sales are the revenue ' +
+    'on entries carrying that province’s tax, so a province only shows what it was charged on. ' +
+    'Quebec’s QST is the one provincial tax you claim back; British Columbia, Saskatchewan and ' +
+    'Manitoba do not refund the tax you paid a supplier, so it stays a cost and the return instead ' +
+    'asks for tax you owe on purchases nobody charged you for.';
+  if(t.unassigned)
+    hint += ' ' + fmt(t.unassigned) + ' ' + ccy + ' could not be put in a province — name the account ' +
+      'for it, for example Liabilities:Sales-Tax:PST-BC, and it will land in the right block.';
+  return head + out + '<p class="hint">' + hint + '</p>';
+}
+
+/* ---------------------------------------------------------------- print */
+var REPORTS = { tb: renderTrialBalance, bs: renderBalanceSheet, pl: renderProfitLoss,
+                tax: renderSalesTax };
+var ORDER = ['tb','bs','pl'];                      // "the three statements"; sales tax prints on its own
+
+function entityName(){
+  return (LEDGER.options && LEDGER.options.title) ? LEDGER.options.title
+       : FILENAME.replace(/\.(beancount|bean|txt)$/i, '');
+}
+function printedOn(){
+  return new Date().toLocaleDateString('en-CA', { year:'numeric', month:'long', day:'numeric' });
+}
+function buildPrint(which){
+  var keys = which === 'all' ? ORDER : [TAB];
+  var out = withFullTree(function(){
+    return keys.map(function(k){
+      return '<section class="printdoc">' +
+               '<div class="ph-ent">' + esc(entityName()) + '</div>' +
+               REPORTS[k]() +
+               '<div class="pf"><span>' + esc(FILENAME) + '</span>' +
+               '<span>Printed ' + esc(printedOn()) + '</span></div>' +
+             '</section>';
+    }).join('');
+  });
+  $('printroot').innerHTML = out;
+  NCOL = 3;                                        // leave the shared counter in a sane state
+  render();                                        // repaint the screen report after the render calls above
+}
+
+/* ---------------------------------------------------------------- saving */
+var DOWNLOADS = null;
+function safeName(s){ return String(s).replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim(); }
+function saveNote(msg, bad){
+  var el = $('saveNote');
+  el.textContent = msg || '';
+  el.className = 'menu-note' + (bad ? ' bad' : '');
+}
+function busy(on){
+  [].forEach.call($('saveMenu').querySelectorAll('button'), function(b){ b.disabled = on; });
+}
+function offer(filename, data){
+  busy(true);
+  saveNote(STANDALONE ? 'Saving…' : 'Waiting for you to confirm the save…');
+  DOWNLOADS.save({ filename: filename, data: data }).then(function(){
+    busy(false); saveNote('Saved ' + filename + '.');
+    setTimeout(function(){ if($('saveMenu').hidden) saveNote(''); }, 4000);
+  }).catch(function(err){
+    busy(false);
+    var code = (err && err.code) || 'unavailable';
+    saveNote(
+      code === 'declined'      ? 'Save cancelled.' :
+      code === 'rate_limited'  ? 'Another save prompt is already open. Try again in a moment.' :
+      code === 'too_large'     ? 'That report is over the 16 MB save limit.' :
+      code === 'rejected_extension' || code === 'extension_not_enabled'
+                               ? 'This viewer will not accept that file type.' :
+      'Saving is not available in this view.', code !== 'declined');
+  });
+}
+function doSave(kind){
+  if(!DOWNLOADS || !LEDGER) return;
+  var entity = entityName(), stamp = printedOn();
+  var base = safeName(entity) + ' — ';
+  if(kind === 'csv-one'){
+    var m = withFullTree(function(){ return reportModel(TAB); });
+    offer(safeName(base + m.title + ' ' + m.period) + '.csv', csvFor(m));
+    return;
+  }
+  var keys = kind === 'pdf-all' ? ORDER : [TAB];
+  var models = withFullTree(function(){ return keys.map(reportModel); });
+  var label = kind === 'pdf-all' ? 'Financial statements' : models[0].title;
+  var pdf = buildPDF(models, entity, FILENAME, stamp);
+  offer(safeName(base + label + ' ' + models[0].period) + '.pdf', pdf);
+}
+function closeSaveMenu(){
+  $('saveMenu').hidden = true;
+  $('saveBtn').setAttribute('aria-expanded','false');
+}
+$('saveBtn').onclick = function(e){
+  e.stopPropagation();
+  var m = $('saveMenu');
+  m.hidden = !m.hidden;
+  this.setAttribute('aria-expanded', String(!m.hidden));
+  if(!m.hidden) saveNote(DOWNLOADS ? ''
+    : 'Saving a file is not available in this view. Printing works.');
+};
+$('saveMenu').addEventListener('click', function(e){
+  var p = e.target.closest('[data-print]');
+  if(p && !p.disabled){
+    closeSaveMenu();
+    buildPrint(p.dataset.print);
+    setTimeout(function(){ try{ window.print(); }catch(err){} }, 80);
+    return;
+  }
+  var b = e.target.closest('[data-save]'); if(!b || b.disabled) return;
+  doSave(b.dataset.save);
+});
+/* Printing always works. Writing a file needs the viewer's download surface, so the
+   PDF and spreadsheet items wait for it and the menu itself never hides. */
+function setSaveItems(on){
+  [].forEach.call($('saveMenu').querySelectorAll('[data-save]'), function(b){ b.disabled = !on; });
+}
+setSaveItems(false);
+var STANDALONE = !window.claude;
+if(window.claude && window.claude.use){
+  window.claude.use('downloads').then(function(d){
+    if(!d) return;
+    DOWNLOADS = d;
+    setSaveItems(true);
+  }).catch(function(){});
+} else {
+  /* On the website: save straight to the browser's Downloads. */
+  var MIME = { pdf:'application/pdf', csv:'text/csv', beancount:'text/plain', txt:'text/plain' };
+  DOWNLOADS = { save: function(o){
+    return new Promise(function(ok, bad){
+      try{
+        var ext = (o.filename.split('.').pop() || '').toLowerCase();
+        var url = URL.createObjectURL(new Blob([o.data], { type: MIME[ext] || 'application/octet-stream' }));
+        var a = document.createElement('a'); a.href = url; a.download = o.filename;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+        ok();
+      }catch(e){ bad({ code:'unavailable' }); }
+    });
+  } };
+  setSaveItems(true);
+}
+document.addEventListener('click', function(e){
+  var w = e.target.closest ? e.target.closest('.menuwrap') : null;
+  if(!w || !w.contains($('saveBtn'))) closeSaveMenu();
+});
+
+$('main').addEventListener('click', function(e){
+  var up = e.target.closest('[data-upd],[data-updall]');
+  if(up){
+    var list = up.dataset.updall ? updatableChecks() : [LEDGER.balances[+up.dataset.upd]];
+    updateChecks(list.filter(Boolean)); SHOW_ISSUES = true; render(); return;
+  }
+  var tog = e.target.closest('[data-toggle]');
+  if(tog){ var p = tog.dataset.toggle; COLLAPSED[p] = !COLLAPSED[p]; render(); return; }
+  var dr = e.target.closest('[data-drill]');
+  if(dr){ openDrill(dr.dataset.drill, dr.dataset.ccy, dr.dataset.side); }
+});
+function showSource(idx){
+  var wrap = $('drawerBody').querySelector('[data-src="' + idx + '"]');
+  if(!wrap) return;
+  if(!wrap.hidden){ wrap.hidden = true; wrap.innerHTML = ''; return; }
+  var t = DRILL[idx].txn;
+  wrap.innerHTML = '<div class="src">' +
+    '<div class="srcmeta">' + (t.synthetic ? 'generated entry' : 'lines ' + t.line + '–' + t.endLine) +
+    (t.tags.length ? ' · #' + t.tags.map(esc).join(' #') : '') + '</div>' +
+    '<pre>' + txnSource(t) + '</pre>' + editBlock(t, idx) + '</div>';
+  wrap.hidden = false;
+}
+$('jq').addEventListener('input', function(){ DRILL_Q = this.value; paintDrill(); });
+$('jclear').onclick = function(){ DRILL_Q = ''; $('jq').value = ''; paintDrill(); $('jq').focus(); };
+$('drawerBody').addEventListener('click', function(e){
+  var so = e.target.closest('[data-sort]');
+  if(so){
+    var k = so.dataset.sort;
+    if(DRILL_SORT.key === k) DRILL_SORT.dir = DRILL_SORT.dir === 'asc' ? 'desc' : 'asc';
+    else DRILL_SORT = { key: k, dir: k === 'amount' ? 'desc' : 'asc' };
+    savePrefs(); paintDrill();
+    var h = $('drawerBody').querySelector('[data-sort="' + k + '"]');
+    if(h) h.focus();
+    return;
+  }
+  var ap = e.target.closest('.eapply');
+  if(ap){ if(!ap.disabled) applyFromDrawer(ap.dataset.idx); return; }
+  var r = e.target.closest('[data-txn]'); if(!r) return;
+  showSource(r.dataset.txn);
+});
+$('drawerBody').addEventListener('input', function(e){
+  var box = e.target.closest('.edit'); if(box) checkEdit(box, e.target.classList.contains('einput'));
+});
+$('drawerBody').addEventListener('change', function(e){
+  var box = e.target.closest('.edit'); if(box) checkEdit(box, e.target.classList.contains('einput'));
+});
+$('drawerBody').addEventListener('keydown', function(e){
+  if(e.key !== 'Enter' || !e.target.classList.contains('einput')) return;
+  var box = e.target.closest('.edit'), ap = box && box.querySelector('.eapply');
+  if(ap && !ap.disabled){ e.preventDefault(); applyFromDrawer(ap.dataset.idx); }
+});
+
+/* ============================================================ editing
+   Changing a posting's account rewrites only that line of the file. Amounts,
+   tax lines, comments and spacing elsewhere stay exactly as they were. */
+var HISTORY = [], CHANGES = [], SAVED_AT = 0, EOL = '\n';
+var ACCT_RE = /^(Assets|Liabilities|Equity|Income|Expenses)(:[A-Z0-9][A-Za-z0-9\-]*)+$/;
+
+function knownAccounts(){
+  var set = {};
+  Object.keys(LEDGER.opens).forEach(function(a){ if(!LEDGER.closes[a]) set[a] = 1; });
+  LEDGER.postings.forEach(function(p){ set[p.account] = 1; });
+  return Object.keys(set).sort();
+}
+function refreshAccountList(){
+  $('acctList').innerHTML = knownAccounts().map(function(a){
+    return '<option value="' + esc(a) + '"></option>'; }).join('');
+}
+/* ---- sales tax: every rate, the ITC worked out from the tax-included amount */
+var TAX_OPTS = [
+  { g:'Full input tax credit', id:'gst5',  label:'GST 5% (Alberta, territories, and BC, MB, SK with no PST)', code:'GST 5%', num:5, den:105 },
+  { g:'Full input tax credit', id:'hst13', label:'HST 13% (Ontario)', code:'HST ON 13%', num:13, den:113 },
+  { g:'Full input tax credit', id:'hst14', label:'HST 14% (Nova Scotia)', code:'HST NS 14%', num:14, den:114 },
+  { g:'Full input tax credit', id:'hst15', label:'HST 15% (New Brunswick, Newfoundland and Labrador, PEI)', code:'HST 15%', num:15, den:115 },
+  { g:'Full input tax credit', id:'qc',    label:'GST 5% with QST 9.975% in the price, QST not claimed (Quebec)', code:'GST 5% (no QST registration)', num:5, den:114.975 },
+  { g:'Full input tax credit', id:'pst7',  label:'GST 5% with PST 7% in the price (British Columbia)', code:'GST 5% (PST 7% in price)', num:5, den:112 },
+  { g:'Full input tax credit', id:'rst7',  label:'GST 5% with RST 7% in the price (Manitoba)', code:'RST 7% (Manitoba) in price', num:5, den:112 },
+  { g:'Full input tax credit', id:'pst6',  label:'GST 5% with PST 6% in the price (Saskatchewan)', code:'GST 5% (PST 6% in price)', num:5, den:111 },
+  { g:'No tax', id:'zero',   label:'Zero-rated (0%)', code:'Zero-rated', num:0, den:1 },
+  { g:'No tax', id:'exempt', label:'Exempt', code:'Exempt', num:0, den:1 },
+  { g:'No tax', id:'oos',    label:'Out of scope (no GST/HST)', code:'Out of Scope', num:0, den:1 }
+];
+TAX_OPTS.filter(function(o){ return o.num; }).forEach(function(o){
+  TAX_OPTS.push({ g:'Meals and entertainment: 50% input tax credit', id:o.id + '-m', base:o.id,
+    label:o.label + ', 50% claimed', code:o.code + ', ITC at 50%', num:o.num, den:o.den, half:true });
+});
+TAX_OPTS.sort(function(a, b){
+  var order = ['Full input tax credit','Meals and entertainment: 50% input tax credit','No tax'];
+  return order.indexOf(a.g) - order.indexOf(b.g);
+});
+function taxOpt(id){ for(var i = 0; i < TAX_OPTS.length; i++) if(TAX_OPTS[i].id === id) return TAX_OPTS[i]; return null; }
+function taxOptByCode(code){ if(!code) return null;
+  for(var i = 0; i < TAX_OPTS.length; i++) if(TAX_OPTS[i].code === code) return TAX_OPTS[i]; return null; }
+var TAX_ACCT_RE = /^Liabilities:.*(GST|HST|QST|PST|Sales-?Tax)/i;
+var MEALS_RE = /Meals|Entertain/i;
+/* tax in micro-units, rounded half up to the cent; meals take half of the rounded tax */
+function taxFor(grossM, o){
+  if(!o.num) return 0;
+  var sign = grossM < 0 ? -1 : 1, cents = Math.round(Math.abs(grossM) / 1e4 * o.num / o.den + 1e-9);
+  if(o.half) cents = Math.round(cents / 2 + 1e-9);
+  return sign * cents * 1e4;
+}
+function taxAccount(){
+  var names = Object.keys(LEDGER.opens).filter(function(a){ return TAX_ACCT_RE.test(a) && !LEDGER.closes[a]; });
+  var pref = names.filter(function(a){ return /GST.?HST.?Payable/i.test(a); });
+  return pref[0] || names[0] || 'Liabilities:GST-HST-Payable';
+}
+/* base = the income or expense line; tax = the GST/HST line, if any */
+function taxParts(t, accts){
+  var base = -1, tax = [], ptax = [];
+  t.postings.forEach(function(p, i){
+    var a = accts ? accts[i] : p.account;
+    if(TAX_ACCT_RE.test(a)) (taxAcctKind(a) === 'prov' ? ptax : tax).push(i);
+    else if(base < 0 && /^(Expenses|Income):/.test(a)) base = i;
+  });
+  if(base < 0) return { why: 'No income or expense line to tax.' };
+  if(tax.length > 1 || ptax.length > 1)
+    return { why: 'This entry has two lines on the same tax. Edit the file for this one.' };
+  var bp = t.postings[base];
+  var tp = tax.length  ? t.postings[tax[0]]  : null;
+  var pp = ptax.length ? t.postings[ptax[0]] : null;
+  if(!bp.weight || (tp && !tp.weight) || (pp && !pp.weight) ||
+     (tp && tp.weight.ccy !== bp.weight.ccy) || (pp && pp.weight.ccy !== bp.weight.ccy))
+    return { why: 'The amounts here cannot be recalculated.' };
+  var gross = toM(bp.weight.n) + (tp ? toM(tp.weight.n) : 0) + (pp ? toM(pp.weight.n) : 0);
+  return { base: base, tax: tp ? tax[0] : -1, ptax: pp ? ptax[0] : -1,
+           gross: gross, ccy: bp.weight.ccy,
+           curTax: tp ? toM(tp.weight.n) : 0, curPTax: pp ? toM(pp.weight.n) : 0,
+           curBase: toM(bp.weight.n),
+           isSale: /^Income:/.test(accts ? accts[base] : bp.account) };
+}
+/* What a rate implies on a tax-included total, federal and provincial apart.
+   On a sale the provincial tax is money held for the province, so it gets its own
+   line. On a purchase these rates mean the PST or QST is not being claimed, so it
+   stays in the cost and the Sales tax report works it back out of the price. */
+function taxSplitFor(grossM, o, isSale){
+  var fed = taxFor(grossM, o), prov = 0;
+  var r = o.num ? PROV_IN_PRICE[(o.code || '').replace(/,\s*ITC at 50%$/i, '')] : null;
+  if(r && isSale) prov = rateOn(grossM, r.num, r.den);
+  return { fed: fed, prov: prov };
+}
+function provTaxAccount(o){
+  var code = (o && o.code) || '', pid = provinceFor('', code), pv = province(pid);
+  var names = Object.keys(LEDGER.opens).filter(function(a){
+    return TAX_ACCT_RE.test(a) && taxAcctKind(a) === 'prov' && !LEDGER.closes[a]; });
+  var want = names.filter(function(a){ return provinceFor(a, code) === pid; });
+  return want[0] || (pv ? 'Liabilities:Sales-Tax:' + pv.tax + '-' + pv.id.toUpperCase()
+                        : names[0] || 'Liabilities:Sales-Tax:PST-Payable');
+}
+/* the rate that reproduces the tax already on the entry, if one does */
+function detectTax(tp, t){
+  if(!tp || tp.why) return null;
+  if(!tp.curTax && !tp.curPTax) return null;
+  /* BC and Manitoba charge the same 7%, so the amounts alone cannot separate
+     them: trust the code written on the entry when it still adds up. */
+  var byCode = taxOptByCode(t && t.meta && t.meta['tax-code']);
+  if(byCode && byCode.num){
+    var sc = taxSplitFor(tp.gross, byCode, tp.isSale);
+    if(sc.fed === tp.curTax && sc.prov === tp.curPTax) return byCode;
+  }
+  for(var i = 0; i < TAX_OPTS.length; i++){
+    if(!TAX_OPTS[i].num) continue;
+    var sp = taxSplitFor(tp.gross, TAX_OPTS[i], tp.isSale);
+    if(sp.fed === tp.curTax && sp.prov === tp.curPTax) return TAX_OPTS[i];
+  }
+  return null;
+}
+function taxSelect(cur){
+  var html = '<option value="keep">Keep as is</option>', grp = '';
+  TAX_OPTS.forEach(function(o){
+    if(o.g !== grp){ if(grp) html += '</optgroup>'; grp = o.g; html += '<optgroup label="' + esc(grp) + '">'; }
+    html += '<option value="' + o.id + '">' + esc(o.label) + (cur && cur.id === o.id ? ' (current)' : '') + '</option>';
+  });
+  return html + '</optgroup>';
+}
+function editBlock(t, idx){
+  if(t.synthetic) return '<div class="srcnote">This entry is generated by a pad directive. ' +
+    'Change the pad line in the file to move it.</div>';
+  var rows = t.postings.map(function(p, i){
+    var m = p.weight ? toM(p.weight.n) : 0;
+    return '<div class="erow"><span class="eamt' + (m < 0 ? ' neg' : '') + '">' + fmt(m) + ' ' +
+      esc(p.weight ? p.weight.ccy : '') + '</span>' +
+      '<input class="einput" list="acctList" data-pi="' + i + '" value="' + esc(p.account) +
+      '" aria-label="Account for ' + esc(fmt(m)) + '" spellcheck="false" autocomplete="off"></div>';
+  }).join('');
+  var tp = taxParts(t), cur = detectTax(tp, t);
+  var tax = '<div class="ehead" style="margin-top:12px">Sales tax</div>' +
+    (tp.why ? '<div class="srcnote" style="margin-top:0">' + esc(tp.why) + '</div>'
+            : '<select class="etax" data-cur="' + (cur ? cur.id : '') + '" aria-label="Sales tax rate">' + taxSelect(cur) + '</select>' +
+              '<div class="etaxinfo">' + (cur ? 'Now: ' + esc(cur.label) : tp.curTax ? 'Now: tax of ' + fmt(tp.curTax) + ' that matches no standard rate' : 'Now: no tax line') + '</div>');
+  return '<div class="edit" data-idx="' + idx + '"><div class="ehead">Change account</div>' + rows + tax +
+    '<label class="eall" hidden><input type="checkbox" class="eallbox"><span></span></label>' +
+    '<div class="eact"><button class="btn btn-sm btn-primary eapply" data-idx="' + idx + '" disabled>Apply</button>' +
+    '<span class="emsg"></span></div>' +
+    '<p class="ehint">The bank or card amount never changes. The tax is worked out from the amount including tax, ' +
+    'and the income or expense line takes the rest. On a sale at a combined rate, the federal and the ' +
+    'provincial tax each get their own line; on a purchase at those rates the provincial tax is not being ' +
+    'claimed, so it stays in the cost.</p></div>';
+}
+function pendingChanges(box){
+  var t = DRILL[box.dataset.idx].txn, list = [], bad = 0, accts = [];
+  [].forEach.call(box.querySelectorAll('.einput'), function(inp){
+    var p = t.postings[+inp.dataset.pi], v = inp.value.trim();
+    var changed = v !== p.account, ok = ACCT_RE.test(v);
+    inp.classList.toggle('changed', changed && ok);
+    inp.classList.toggle('bad', changed && !ok);
+    accts[+inp.dataset.pi] = changed && ok ? v : p.account;
+    if(changed){ if(ok) list.push({ p: p, to: v }); else bad++; }
+  });
+  var sel = box.querySelector('.etax');
+  var opt = sel && sel.value !== 'keep' ? taxOpt(sel.value) : null;
+  return { t: t, list: list, bad: bad, accts: accts, opt: opt };
+}
+/* other entries from the same payee: those using an account being replaced, or the same income/expense account */
+function samePayeeTxns(pc){
+  var t = pc.t, out = [];
+  if(!t.payee) return out;
+  var froms = pc.list.map(function(c){ return c.p.account; });
+  var tp = taxParts(t);
+  if(pc.opt && !tp.why) froms.push(t.postings[tp.base].account);
+  LEDGER.txns.forEach(function(t2){
+    if(t2 === t || t2.synthetic || t2.payee !== t.payee) return;
+    if(t2.postings.some(function(q){ return froms.indexOf(q.account) >= 0; })) out.push(t2);
+  });
+  return out;
+}
+function checkEdit(box, fromAccount){
+  var sel = box.querySelector('.etax');
+  /* moving into or out of meals switches between the full and the 50% version of the same rate */
+  if(sel && fromAccount){
+    var pc0 = pendingChanges(box), tp0 = taxParts(pc0.t, pc0.accts);
+    if(!tp0.why){
+      var meals = MEALS_RE.test(pc0.accts[tp0.base]);
+      var now = sel.value !== 'keep' ? taxOpt(sel.value) : taxOpt(sel.dataset.cur);
+      if(now && now.num){
+        var want = meals ? (now.half ? now : taxOpt(now.id + '-m')) : (now.half ? taxOpt(now.base) : now);
+        if(want && want.id !== now.id) sel.value = want.id;
+        else if(want && sel.value !== 'keep' && want.id === sel.dataset.cur) sel.value = 'keep';
+      }
+    }
+  }
+  var pc = pendingChanges(box);
+  var btn = box.querySelector('.eapply'), msg = box.querySelector('.emsg'), info = box.querySelector('.etaxinfo');
+  var tp = taxParts(pc.t, pc.accts), parts = [];
+  if(pc.opt && !tp.why){
+    var spv = taxSplitFor(tp.gross, pc.opt, tp.isSale);
+    var nt = spv.fed, np = spv.prov, nb = tp.gross - nt - np;
+    parts.push('Tax ' + fmt(tp.curTax) + ' → ' + fmt(nt) +
+      ((np || tp.curPTax) ? ', provincial ' + fmt(tp.curPTax) + ' → ' + fmt(np) : '') +
+      ', ' + (/^Income/.test(pc.accts[tp.base]) ? 'income ' : 'expense ') +
+      fmt(tp.curBase) + ' → ' + fmt(nb));
+    if(np) parts.push('The provincial tax goes to ' + provTaxAccount(pc.opt));
+    if(pc.opt.half && !MEALS_RE.test(pc.accts[tp.base])) parts.push('50% is meant for meals and entertainment');
+    if(!pc.opt.half && pc.opt.num && MEALS_RE.test(pc.accts[tp.base])) parts.push('this is a meals account, the 50% rates usually apply');
+  }
+  if(info && pc.opt && tp.why) info.textContent = 'Sales tax will not change: ' + tp.why.charAt(0).toLowerCase() + tp.why.slice(1);
+  else if(info && pc.opt && !tp.why) info.textContent = parts.join('. ') + '.';
+  else if(info){ var c = taxOpt(sel.dataset.cur); info.textContent = c ? 'Now: ' + c.label : tp.curTax ? 'Now: tax of ' + fmt(tp.curTax) + ' that matches no standard rate' : 'Now: no tax line'; }
+  var spn = (pc.opt && !tp.why) ? taxSplitFor(tp.gross, pc.opt, tp.isSale) : null;
+  var nothing = !pc.list.length && !(spn && (spn.fed !== tp.curTax || spn.prov !== tp.curPTax));
+  btn.disabled = nothing || pc.bad > 0;
+  var fresh = pc.list.filter(function(c){ return !LEDGER.opens[c.to]; }).map(function(c){ return c.to; });
+  if(pc.opt && pc.opt.num && !tp.why && tp.tax < 0 && !LEDGER.opens[taxAccount()]) fresh.push(taxAccount());
+  if(spn && spn.prov && tp.ptax < 0 && !LEDGER.opens[provTaxAccount(pc.opt)]) fresh.push(provTaxAccount(pc.opt));
+  msg.className = 'emsg' + (pc.bad ? ' bad' : '');
+  msg.textContent = pc.bad
+    ? 'An account starts with Assets, Liabilities, Equity, Income or Expenses, and each part with a capital letter, e.g. Expenses:Office-Supplies.'
+    : fresh.length ? 'New account, it will be opened: ' + fresh.join(', ') : '';
+  var others = nothing ? 0 : samePayeeTxns(pc).length;
+  var lab = box.querySelector('.eall');
+  lab.hidden = !others;
+  if(others) lab.querySelector('span').textContent = 'Also apply to ' + others + ' other ' +
+    (others === 1 ? 'entry' : 'entries') + ' from “' + pc.t.payee + '”';
+  else lab.querySelector('input').checked = false;
+}
+function rewritePosting(line, from, to){
+  var m = /^([ \t]+(?:[!*&?%]\s+)?)(\S+)([ \t]*)(.*)$/.exec(line);
+  if(!m || m[2] !== from) return null;
+  var gap = m[3];
+  if(m[4] && !/\t/.test(gap)) gap = new Array(Math.max(2, gap.length + from.length - to.length) + 1).join(' ');
+  return m[1] + to + gap + m[4];
+}
+function numStr(m){ return (m / M).toFixed(2); }
+/* replace a posting's number, keeping the column it ends on */
+function setAmount(line, m){
+  var r = /^([ \t]+(?:[!*&?%]\s+)?\S+)([ \t]+)(-?\d[\d,]*(?:\.\d+)?)(\s+[A-Z].*)$/.exec(line);
+  if(!r) return null;
+  var ns = numLike(r[3], m), gap = r[2];
+  if(!/\t/.test(gap)) gap = new Array(Math.max(2, gap.length + r[3].length - ns.length) + 1).join(' ');
+  return r[1] + gap + ns + r[4];
+}
+/* new tax line laid out like the base line */
+function taxLine(baseLine, acct, m, ccy){
+  var r = /^([ \t]+)(\S+)([ \t]+)(-?\d[\d,]*(?:\.\d+)?)/.exec(baseLine), ns = r ? numLike(r[4], m) : numStr(m);
+  if(!r) return '  ' + acct + '  ' + ns + ' ' + ccy;
+  var end = r[1].length + r[2].length + r[3].length + r[4].length;
+  var gap = Math.max(2, end - r[1].length - acct.length - ns.length);
+  return r[1] + acct + new Array(gap + 1).join(' ') + ns + ' ' + ccy;
+}
+/* rebuild one transaction's lines with a new tax rate; returns null when it cannot */
+function retaxBlock(lines, t, accts, o){
+  var tp = taxParts(t, accts); if(tp.why) return { why: tp.why };
+  var sp = taxSplitFor(tp.gross, o, tp.isSale);
+  var nt = sp.fed, np = sp.prov, nb = tp.gross - nt - np;
+  var start = t.line - 1, end = t.endLine - 1, block = lines.slice(start, end + 1);
+  var bi = t.postings[tp.base].line - 1 - start;
+  var nbl = setAmount(block[bi], nb); if(nbl === null) return { why: 'The amount on the line could not be read.' };
+  block[bi] = nbl;
+
+  /* set what is there, drop what fell to nothing, and add what is missing — the
+     deletes run high index first so the earlier line numbers stay put */
+  var dels = [], bad = '';
+  function place(at, want, acct, what){
+    if(at >= 0){
+      var i = t.postings[at].line - 1 - start;
+      if(!want){ dels.push(i); return null; }
+      var nl = setAmount(block[i], want);
+      if(nl === null){ bad = 'The ' + what + ' amount could not be read.'; return null; }
+      block[i] = nl; return null;
+    }
+    return want ? { acct: acct, m: want } : null;
+  }
+  var addF = place(tp.tax,  nt, taxAccount(),      'tax');
+  var addP = place(tp.ptax, np, provTaxAccount(o), 'provincial tax');
+  if(bad) return { why: bad };
+  var fi = (tp.tax >= 0 && nt) ? t.postings[tp.tax].line - 1 - start : -1;
+  dels.sort(function(a, b){ return b - a; }).forEach(function(i){
+    block.splice(i, 1); if(i < bi) bi--; if(i < fi) fi--;
+  });
+  /* keep the two tax lines together, under the federal one */
+  var at = bi;
+  if(addF){ block.splice(at + 1, 0, taxLine(block[bi], addF.acct, addF.m, tp.ccy)); at++; }
+  else if(fi >= 0) at = fi;
+  if(addP) block.splice(at + 1, 0, taxLine(block[bi], addP.acct, addP.m, tp.ccy));
+  var mi = -1;
+  for(var i = 1; i < block.length; i++){ if(/^[ \t]+tax-code:/.test(block[i])){ mi = i; break; } }
+  var ind = (/^([ \t]+)/.exec(block[1] || '  ') || ['', '  '])[1];
+  if(mi >= 0) block[mi] = block[mi].replace(/tax-code:.*$/, 'tax-code: "' + o.code + '"');
+  else block.splice(1, 0, ind + 'tax-code: "' + o.code + '"');
+  return { block: block, start: start, oldLen: end - start + 1, tax: nt, ptax: np,
+           base: nb, from: tp.curTax, fromP: tp.curPTax, provAcct: addP ? addP.acct : '' };
+}
+function applyFromDrawer(idx){
+  var box = $('drawerBody').querySelector('.edit[data-idx="' + idx + '"]'); if(!box) return;
+  var pc = pendingChanges(box); if(pc.bad) return;
+  var all = box.querySelector('.eallbox').checked;
+  var jobs = [{ t: pc.t, map: {} }];
+  pc.list.forEach(function(c){ jobs[0].map[c.p.account] = c.to; });
+  if(all) samePayeeTxns(pc).forEach(function(t2){ jobs.push({ t: t2, map: jobs[0].map }); });
+  applyEdits(jobs, pc.opt, pc.t.line);
+}
+function applyEdits(jobs, opt, focusLine){
+  var lines = LEDGER.lines.slice(), done = [], failed = 0, taxed = 0, taxWhy = '', freshTax = [];
+  /* 1. accounts: same line, same length of file */
+  jobs.forEach(function(j){
+    j.accts = j.t.postings.map(function(p){
+      var to = j.map[p.account];
+      if(!to) return p.account;
+      var nl = rewritePosting(lines[p.line - 1], p.account, to);
+      if(nl === null){ failed++; return p.account; }
+      lines[p.line - 1] = nl;
+      done.push({ date: j.t.date, payee: j.t.payee || j.t.narration || '', line: p.line,
+                  amount: p.weight ? fmt(toM(p.weight.n)) : '', from: p.account, to: to });
+      return to;
+    });
+  });
+  /* 2. tax: rebuild each entry's block, bottom of the file first */
+  if(opt){
+    jobs.slice().sort(function(a, b){ return b.t.line - a.t.line; }).forEach(function(j){
+      var r = retaxBlock(lines, j.t, j.accts, opt);
+      if(r.why){ taxWhy = 'Sales tax not changed on ' + (j.t.payee || 'an entry') + ': ' + r.why.charAt(0).toLowerCase() + r.why.slice(1); return; }
+      lines.splice.apply(lines, [r.start, r.oldLen].concat(r.block));
+      if(j.t.line < focusLine) focusLine += r.block.length - r.oldLen;
+      taxed++;
+      done.push({ date: j.t.date, payee: j.t.payee || j.t.narration || '', line: j.t.line,
+                  amount: 'tax ' + fmt(r.from) + ' → ' + fmt(r.tax) +
+                          ((r.ptax || r.fromP) ? ', provincial ' + fmt(r.fromP) + ' → ' + fmt(r.ptax) : ''),
+                  from: 'Sales tax', to: opt.code });
+      if(r.provAcct && freshTax.indexOf(r.provAcct) < 0) freshTax.push(r.provAcct);
+    });
+  }
+  if(!done.length){ $('drawerNote').textContent = 'Nothing was changed: the lines in the file did not match.'; return; }
+  /* 3. open any account the ledger does not have yet, beside the other open lines */
+  var fresh = [];
+  done.forEach(function(d){ if(d.from !== 'Sales tax' && !LEDGER.opens[d.to] && fresh.indexOf(d.to) < 0) fresh.push(d.to); });
+  if(opt && opt.num && !LEDGER.opens[taxAccount()] && lines.join('\n').indexOf(taxAccount()) >= 0) fresh.push(taxAccount());
+  freshTax.forEach(function(a){ if(!LEDGER.opens[a] && fresh.indexOf(a) < 0) fresh.push(a); });
+  if(fresh.length){
+    var openDates = Object.keys(LEDGER.opens).map(function(a){ return LEDGER.opens[a].date; }).sort();
+    var first = jobs.map(function(j){ return j.t.date; }).sort()[0];
+    var date = openDates[0] && openDates[0] < first ? openDates[0] : first;
+    var at = -1;
+    lines.forEach(function(l, i){ if(/^\d{4}-\d{2}-\d{2}\s+open\s/.test(l)) at = i; });
+    if(at >= 0) while(at + 1 < lines.length && /^[ \t]+\S/.test(lines[at + 1])) at++;
+    else { at = lines.findIndex(function(l){ return /^\d{4}-\d{2}-\d{2}\s/.test(l); }) - 1; }
+    var ins = fresh.map(function(a){ return date + ' open ' + a + ' ' + LEDGER.primary; });
+    lines.splice.apply(lines, [at + 1, 0].concat(ins));
+    if(focusLine > at + 1) focusLine += ins.length;
+  }
+  HISTORY.push({ text: LEDGER.lines.join(EOL), n: done.length });
+  CHANGES = CHANGES.concat(done);
+  var text = lines.join(EOL);
+  loadText(text, FILENAME, text.length, true);
+  var moved = done.filter(function(d){ return d.from !== 'Sales tax'; }).length, bits = [];
+  if(moved) bits.push(moved + ' ' + (moved === 1 ? 'line' : 'lines') + ' moved to another account');
+  if(taxed) bits.push('sales tax recalculated on ' + taxed + ' ' + (taxed === 1 ? 'entry' : 'entries') + ' (' + opt.code + ')');
+  var sentence = bits.join(', ');
+  sentence = sentence.charAt(0).toUpperCase() + sentence.slice(1);
+  reopenDrawer(focusLine, sentence + '.' + (failed ? ' ' + failed + ' could not be changed.' : '') + (taxWhy ? ' ' + taxWhy : '') +
+    (fresh.length ? ' Opened ' + fresh.join(', ') + '.' : ''));
+}
+function reopenDrawer(focusLine, note){
+  if(!LAST_DRILL || !$('drawer').classList.contains('on')) return;
+  openDrill(LAST_DRILL.path, LAST_DRILL.ccy, LAST_DRILL.side);
+  $('drawerNote').innerHTML = esc(note || '') + (note ? checksNote() : '');
+  for(var i = 0; i < DRILL.length; i++){
+    if(DRILL[i].txn.line === focusLine){
+      showSource(i);
+      var row = $('drawerBody').querySelector('[data-txn="' + i + '"]');
+      if(row && row.scrollIntoView) row.scrollIntoView({ block: 'nearest' });
+      break;
+    }
+  }
+}
+/* ---- balance checks moved by an edit
+   A check that passed in the file as opened and fails after an edit was moved by that edit.
+   Checks on bank, card and payment accounts come from statements, so they are never updated. */
+var PASSED0 = {};
+var PROTECT_RE = /Bank|Chequing|Checking|Saving|Credit-?Cards?|Visa|Master-?card|Amex|Wise|Stripe|PayPal|Square|Cash/i;
+function balKey(b){ return b.date + ' ' + b.account + ' ' + b.ccy; }
+function movedByEdit(b){ return !b.ok && PASSED0[balKey(b)] && CHANGES.length; }
+function updatable(b){ return movedByEdit(b) && !PROTECT_RE.test(b.account); }
+function updatableChecks(){ return LEDGER.balances.filter(updatable); }
+function protectedBroken(){ return LEDGER.balances.filter(function(b){ return movedByEdit(b) && PROTECT_RE.test(b.account); }); }
+function numLike(orig, m){
+  var dec = (orig.split('.')[1] || '').length || 2, n = (m / M).toFixed(dec);
+  if(/,/.test(orig)){ var parts = n.split('.'); parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ','); n = parts.join('.'); }
+  return n;
+}
+function updateChecks(list){
+  if(!list.length) return;
+  var lines = LEDGER.lines.slice(), done = [];
+  list.forEach(function(b){
+    var i = b.line - 1, r = /^(\d{4}-\d{2}-\d{2}\s+balance\s+\S+)([ \t]+)(-?[\d,]*\.?\d+)(.*)$/.exec(lines[i]);
+    if(!r) return;
+    var ns = numLike(r[3], b.actual), gap = r[2];
+    if(!/\t/.test(gap)) gap = new Array(Math.max(2, gap.length + r[3].length - ns.length) + 1).join(' ');
+    lines[i] = r[1] + gap + ns + r[4];
+    done.push({ date: b.date, payee: 'Balance check', line: b.line, amount: r[3] + ' → ' + ns,
+                from: b.account, to: 'updated to match the edit' });
+  });
+  if(!done.length) return;
+  HISTORY.push({ text: LEDGER.lines.join(EOL), n: done.length });
+  CHANGES = CHANGES.concat(done);
+  var text = lines.join(EOL);
+  loadText(text, FILENAME, text.length, true);
+  return done.length;
+}
+/* what to tell the person right after an edit */
+function checksNote(){
+  var up = updatableChecks(), pb = protectedBroken(), html = '';
+  if(up.length) html += ' ' + up.length + (up.length === 1 ? ' balance check' : ' balance checks') +
+    ' no longer ' + (up.length === 1 ? 'matches' : 'match') + ' because of this change (' +
+    up.map(function(b){ return esc(b.account); }).join(', ') + '). ' +
+    '<button class="linkbtn" data-updall="1">Update ' + (up.length === 1 ? 'it' : 'them') + '</button>';
+  if(pb.length) html += ' <span style="color:var(--credit)">This change also breaks a bank or card balance from a statement (' +
+    pb.map(function(b){ return esc(b.account); }).join(', ') + '). The edit is probably wrong: use Undo.</span>';
+  return html;
+}
+function updateEditBar(){
+  var n = CHANGES.length;
+  $('editbar').hidden = !n && !HISTORY.length;
+  $('editCount').textContent = n + (n === 1 ? ' change' : ' changes');
+  $('undoBtn').disabled = !HISTORY.length;
+  var note = $('editNote');
+  if(SAVED_AT && SAVED_AT === n){ note.className = 'enote'; note.textContent = 'Saved'; }
+  else if(note.textContent === 'Saved') note.textContent = '';
+}
+$('undoBtn').onclick = function(){
+  var h = HISTORY.pop(); if(!h) return;
+  CHANGES = CHANGES.slice(0, CHANGES.length - h.n);
+  if(SAVED_AT > CHANGES.length) SAVED_AT = -1;
+  loadText(h.text, FILENAME, h.text.length, true);
+  reopenDrawer(-1, 'Last change undone.');
+};
+function correctedName(){
+  var base = FILENAME.replace(/\.(beancount|bean|txt)$/i, '').replace(/-corrected$/, '');
+  return base + (STANDALONE ? '-corrected.beancount' : '-corrected.beancount.txt');
+}
+$('saveLedgerBtn').onclick = function(){
+  var note = $('editNote'), text = LEDGER.lines.join(EOL);
+  if(!DOWNLOADS){
+    try{
+      navigator.clipboard.writeText(text).then(function(){
+        note.className = 'enote'; note.textContent = 'Saving is off here, so the whole file was copied. Paste it into your .beancount file.';
+      }, function(){ note.className = 'enote bad'; note.textContent = 'Saving is not available in this view.'; });
+    }catch(e){ note.className = 'enote bad'; note.textContent = 'Saving is not available in this view.'; }
+    return;
+  }
+  note.className = 'enote'; note.textContent = STANDALONE ? 'Saving…' : 'Confirm the save…';
+  DOWNLOADS.save({ filename: correctedName(), data: text }).then(function(){
+    SAVED_AT = CHANGES.length;
+    note.textContent = STANDALONE ? 'Saved to your Downloads.' : 'Saved. Remove .txt from the name to use it as your .beancount file.';
+  }).catch(function(err){
+    var code = (err && err.code) || 'unavailable';
+    note.className = 'enote' + (code === 'declined' ? '' : ' bad');
+    note.textContent = code === 'declined' ? 'Save cancelled.'
+      : code === 'rate_limited' ? 'A save prompt is already open.'
+      : 'Saving is not available in this view.';
+  });
+};
+window.addEventListener('beforeunload', function(e){
+  if(CHANGES.length && SAVED_AT !== CHANGES.length){ e.preventDefault(); e.returnValue = ''; }
+});
+$('drawerNote').addEventListener('click', function(e){
+  if(!e.target.closest('[data-updall]')) return;
+  var n = updateChecks(updatableChecks());
+  if(n) reopenDrawer(-1, n + (n === 1 ? ' balance check' : ' balance checks') + ' updated to the new totals.');
+});
+$('drawerClose').onclick = closeDrill;
+$('scrim').onclick = closeDrill;
+document.addEventListener('keydown', function(e){
+  if(e.key !== 'Escape') return;
+  if(document.activeElement === $('jq') && $('jq').value){   /* clear the search before closing */
+    DRILL_Q = ''; $('jq').value = ''; paintDrill(); return;
+  }
+  closeDrill(); closeSaveMenu();
+});
+
+/* drag and drop */
+var dz = $('dropzone'), depth = 0;
+window.addEventListener('dragenter', function(e){ e.preventDefault(); depth++; dz.classList.add('on'); });
+window.addEventListener('dragover', function(e){ e.preventDefault(); });
+window.addEventListener('dragleave', function(e){ depth--; if(depth <= 0){ depth = 0; dz.classList.remove('on'); } });
+window.addEventListener('drop', function(e){
+  e.preventDefault(); depth = 0; dz.classList.remove('on');
+  var f = e.dataTransfer.files && e.dataTransfer.files[0];
+  if(f) readFile(f);
+});
+
+/* ============================================================ sample */
+var SAMPLE = [
+'; A short demonstration ledger — Vaskin & Daughters, a fictional bindery.',
+'option "title" "Vaskin & Daughters"',
+'option "operating_currency" "CAD"',
+'',
+'2024-01-01 open Assets:Chequing:Meridian CAD',
+'2024-01-01 open Assets:Receivable:Trade CAD',
+'2024-01-01 open Liabilities:Payable:Trade CAD',
+'2024-01-01 open Liabilities:GST-HST-Payable CAD',
+'2024-01-01 open Equity:Opening-Balance-Equity CAD',
+'2024-01-01 open Income:Bindery:Restoration CAD',
+'2024-01-01 open Income:Bindery:Editions CAD',
+'2024-01-01 open Expenses:Materials:Leather CAD',
+'2024-01-01 open Expenses:Materials:Paper CAD',
+'2024-01-01 open Expenses:Premises:Rent CAD',
+'2024-01-01 open Expenses:Premises:Utilities CAD',
+'2024-01-01 open Expenses:Bank-Charges CAD',
+'',
+'2024-01-01 * "Opening balance"',
+'  Assets:Chequing:Meridian        8,400.00 CAD',
+'  Equity:Opening-Balance-Equity  -8,400.00 CAD',
+'',
+'2024-01-08 * "Fenwick Archive" "Rebinding, four folios" #restoration',
+'  invoice: "VD-0141"',
+'  Assets:Receivable:Trade         2,260.00 CAD',
+'  Liabilities:GST-HST-Payable      -260.00 CAD',
+'  Income:Bindery:Restoration     -2,000.00 CAD',
+'',
+'2024-01-15 * "Hilje Leather" "Goatskin, six skins"',
+'  Expenses:Materials:Leather        742.48 CAD',
+'  Liabilities:GST-HST-Payable        85.42 CAD',
+'  Assets:Chequing:Meridian         -827.90 CAD',
+'',
+'2024-01-31 * "Kellard Property" "February rent"',
+'  Expenses:Premises:Rent          1,600.00 CAD',
+'  Liabilities:GST-HST-Payable       208.00 CAD',
+'  Assets:Chequing:Meridian       -1,808.00 CAD',
+'',
+'2024-02-04 * "Fenwick Archive" "Payment on VD-0141"',
+'  Assets:Chequing:Meridian        2,260.00 CAD',
+'  Assets:Receivable:Trade        -2,260.00 CAD',
+'',
+'2024-02-12 * "Sorrel Paper Co." "Mouldmade sheets"',
+'  Expenses:Materials:Paper          410.00 CAD',
+'  Liabilities:GST-HST-Payable        53.30 CAD',
+'  Liabilities:Payable:Trade        -463.30 CAD',
+'',
+'2024-02-20 * "Rue & Aster Press" "Edition of 40, quarter-bound"',
+'  Assets:Chequing:Meridian        5,085.00 CAD',
+'  Liabilities:GST-HST-Payable      -585.00 CAD',
+'  Income:Bindery:Editions        -4,500.00 CAD',
+'',
+'2024-02-28 * "Meridian Credit Union" "Monthly account fee"',
+'  Expenses:Bank-Charges              14.50 CAD',
+'  Assets:Chequing:Meridian          -14.50 CAD',
+'',
+'2024-03-02 * "Kellard Property" "March rent"',
+'  Expenses:Premises:Rent          1,600.00 CAD',
+'  Liabilities:GST-HST-Payable       208.00 CAD',
+'  Assets:Chequing:Meridian       -1,808.00 CAD',
+'',
+'2024-03-06 * "Hydro" "Workshop, Jan–Feb"',
+'  Expenses:Premises:Utilities       288.14 CAD',
+'  Liabilities:GST-HST-Payable        37.46 CAD',
+'  Assets:Chequing:Meridian         -325.60 CAD',
+'',
+'2024-03-18 * "Sorrel Paper Co." "Settling February invoice"',
+'  Liabilities:Payable:Trade         463.30 CAD',
+'  Assets:Chequing:Meridian         -463.30 CAD',
+'',
+'2024-03-29 * "Marchetti Bequest" "Two vellum ledgers restored"',
+'  Assets:Receivable:Trade         1,469.00 CAD',
+'  Liabilities:GST-HST-Payable      -169.00 CAD',
+'  Income:Bindery:Restoration     -1,300.00 CAD',
+'',
+'2024-04-01 balance Assets:Chequing:Meridian  10,497.70 CAD',
+''].join('\n');
+
+syncTabs(); measure();
+if('serviceWorker' in navigator && !window.claude && window.top === window.self && /^https?:/.test(location.protocol))
+  navigator.serviceWorker.register('sw.js').catch(function(){});
+</script>
+
+</body></html>

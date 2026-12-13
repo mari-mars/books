@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Columnar",
+  "short_name": "Columnar",
+  "description": "Read any Beancount ledger as a trial balance, balance sheet and profit and loss",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FAFBF8",
+  "theme_color": "#FAFBF8",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
