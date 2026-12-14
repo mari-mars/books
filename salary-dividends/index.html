@@ -303,9 +303,14 @@ table{font-size:14px}
 th,td{padding:6px 8px}
 .notes{margin-top:16px;gap:4px;font-size:13px}
 .hrow{justify-content:space-between}
+.hrow.top{flex-wrap:nowrap}
 @media(max-width:760px){
- .hrow,.hrow.top{flex-wrap:wrap}
+ .hrow{flex-wrap:wrap}
+ .hrow.top{flex-wrap:nowrap;gap:12px}
  .decor,.decor svg{width:130px;height:75px}
+}
+@media(max-width:480px){
+ .decor,.decor svg{width:96px;height:56px}
  .hdec{display:none}
  .cards{grid-template-columns:1fr}
  .srow{grid-template-columns:1fr;gap:6px}
