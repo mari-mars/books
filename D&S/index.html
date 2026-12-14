@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Salary or dividends calculator</title>
+<meta name="claude:search" content="A calculator for owners of a Canadian-controlled private corporation. Enter how much money to take out of the company and it picks the best mix of salary and dividends, then compares salary only, dividends only and the best combination: what the corporation pays, what the owner pays, total tax and clean money in hand. Ink-drawing style with small accents: a red sun, ink clouds, birds and petals.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ec,#141210);--card:light-dark(#fffdf9,#1e1b18);--ink:light-dark(#141210,#f1ece4);--soft:light-dark(#5c5650,#b3aaa0);--line:light-dark(#d9d2c7,#3a342e);--red:#d7261e;--red2:light-dark(#fbe3e0,#3a1614);--grey:light-dark(#8b847c,#8f877e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.band{padding:56px 20px}
+.wrap{width:1060px;margin:0 auto}
+h1,h2,h3,.mincho{font-family:"Shippori Mincho B1",Georgia,serif;font-weight:800;line-height:1.08;margin:0}
+h1{font-size:56px}
+h2{font-size:40px}
+p{margin:0}
+.brush{display:block;width:180px;height:12px;margin-top:8px}
+section{position:relative}
+.corner{position:absolute;pointer-events:none}
+.hrow{display:flex;flex-wrap:nowrap;align-items:flex-end;gap:10px 28px}
+.hdec{flex:none;width:210px;height:50px}
+.soft{color:var(--soft)}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="rough" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency=".04" numOctaves="3" seed="4"/><feDisplacementMap in="SourceGraphic" scale="9"/></filter></defs></svg>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:36px;margin-top:26px}
+form{width:852px}
+form{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:20px;display:grid;gap:14px;box-shadow:6px 6px 0 var(--ink)}
+label{display:grid;gap:5px;font-size:14px;font-weight:500}
+input,select{font:inherit;font-size:16px;min-height:46px;padding:8px 12px;border-radius:3px;border:2px solid #e8c400;background:#fff8cc;color:#141210;width:100%}
+input.main,select{font-size:22px;font-weight:700;min-height:56px}
+input:focus,select:focus,summary:focus{outline:3px solid var(--red);outline-offset:2px}
+.two{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px}
+details{border-top:1px solid var(--line);padding-top:6px}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:700;list-style:none}details summary::-webkit-details-marker{display:none}details summary::after{content:"";flex:none;width:11px;height:11px;border-right:3px solid var(--red);border-bottom:3px solid var(--red);transform:translateY(-3px) rotate(45deg);transition:transform .2s}details[open] summary::after{transform:translateY(3px) rotate(-135deg)}
+details[open]{display:grid;gap:12px}
+.hint{font-size:13px;color:var(--soft)}
+.art{position:relative}
+.decor{flex:none;width:260px;height:150px}
+.hrow.top{align-items:center}
+.decor svg{display:block;width:260px;height:150px}
+.answer{display:grid;gap:8px;padding-top:8px}
+.answer .lbl{font-size:14px;font-weight:700;color:var(--red)}
+.answer .take{font-size:40px}
+.answer .take b{color:var(--red)}
+</style>
+<section class="band"><div class="wrap">
+  <div class="hrow top"><div><h1>Salary or dividends?</h1>
+  <p class="soft" style="margin-top:10px;max-width:52ch">For owners of a Canadian-controlled private corporation. Enter how much you want to take out of the company. The app finds the split with the least tax.</p></div><div class="decor" aria-hidden="true"><svg viewBox="0 0 260 150" width="260" height="150">
+<g fill="none" stroke="var(--ink)" stroke-linecap="round"><path d="M10 52q14-14 26 0q12-16 28-4" stroke-width="3.2"/><path d="M62 70q9-9 17 0q8-10 18-3" stroke-width="2.4"/></g><circle cx="58" cy="48" r="2.4" fill="#d7261e"/>
+<circle cx="180" cy="70" r="62" fill="#d7261e" filter="url(#rough)"/>
+<g transform="translate(128 98)"><path d="M4 48c0-14 12-22 24-18c4-16 24-22 36-10c10-12 32-8 36 8c10-2 18 6 18 20z" fill="var(--ink)"/><path d="M40 40c0-6 7-8 10-4c2 3-1 6-4 5M82 40c0-6 7-8 10-4" stroke="var(--bg)" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>
+</svg></div></div>
+  <div class="hero">
+    <form id="f" autocomplete="off">
+      <div class="two">
+        <label>Province<select id="prov"></select></label>
+        <label>Tax year<select id="year"><option>2026</option><option>2027</option></select></label>
+      </div>
+      <label>Money to take out of the corporation<input id="amt" class="main" inputmode="decimal" value="150,000"><span class="hint">Company money before any tax is paid on it.</span></label>
+      <details id="more">
+        <summary>Already taken this year, or other income</summary>
+        <label>Salary already paid from this corporation<input id="s0" inputmode="decimal" placeholder="0"></label>
+        <label>Dividends already taken from this corporation<input id="d0" inputmode="decimal" placeholder="0"></label>
+        <label>Income from other sources<input id="oi" inputmode="decimal" placeholder="0"><span class="hint">Another job, rental, pension, interest.</span></label>
+      </details>
+      <p class="hint">$150,000 is an example. Type your own amount.</p>
+    </form>
+    <div class="art">
+      
+      <div class="answer">
+        <span class="lbl">Best course of action</span>
+        <p class="mincho take" id="take">-</p>
+        <p class="soft" id="takeSub"></p>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.ink{background:#141210;color:#f1ece4}
+.ink .soft{color:#b3aaa0}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:26px}
+.card{background:#1e1b18;border:1px solid #3a342e;border-radius:4px;padding:20px;display:grid;gap:4px;align-content:start;position:relative}
+.card.best{border:2px solid var(--red)}
+.card h3{font-size:24px;margin-bottom:6px}
+.seal{position:absolute;top:-14px;right:16px;background:var(--red);color:#fff;font:700 13px "Zen Kaku Gothic New",sans-serif;padding:4px 12px;border-radius:2px}
+.line{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #3a342e}
+.line span{color:#b3aaa0}
+.line b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.line.tot{border-bottom:2px solid #f1ece4}
+.line.tot span,.line.tot b{color:#f1ece4;font-weight:700;font-size:18px}
+.cash{margin-top:12px;display:grid;gap:2px}
+.cash span{font-size:14px;color:#b3aaa0}
+.cash b{font:800 40px/1.05 "Shippori Mincho B1",serif}
+.card.best .cash b{color:#ff6a5f}
+</style>
+<section class="band ink"><div class="wrap">
+  <div class="hrow"><div><h2>Three ways to take the money</h2><svg class="brush" viewBox="0 0 220 12" preserveAspectRatio="none" aria-hidden="true"><path d="M3 7c40-5 82-6 122-3s60 3 92-1" stroke="#d7261e" stroke-width="5" fill="none" stroke-linecap="round" filter="url(#rough)"/></svg></div><div class="hdec" aria-hidden="true"><svg viewBox="0 0 210 50" width="210" height="50"><g transform="translate(0 2)"><path d="M4 48c0-14 12-22 24-18c4-16 24-22 36-10c10-12 32-8 36 8c10-2 18 6 18 20z" fill="#3a342e"/><path d="M40 40c0-6 7-8 10-4c2 3-1 6-4 5M82 40c0-6 7-8 10-4" stroke="#141210" stroke-width="2.4" fill="none" stroke-linecap="round"/></g><g fill="none" stroke="#f1ece4" stroke-linecap="round" transform="translate(120 0)"><path d="M4 22q14-14 26 0q12-16 28-4" stroke-width="3.2"/><path d="M52 36q9-9 17 0q8-10 18-3" stroke-width="2.4"/></g><circle cx="178" cy="18" r="2.4" fill="#d7261e"/></svg></div></div>
+  <div class="cards" id="cards"></div>
+</div></section>
+
+<style>
+.split{display:grid;gap:22px;margin-top:22px}
+.srow{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:16px;align-items:center}
+.srow h3{font-size:19px}
+.bar{display:flex;height:34px;border-radius:2px;overflow:hidden;background:var(--line)}
+.bar span{height:100%}
+.key{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:18px;font-size:14px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.sub{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--soft);margin-top:6px}
+.sub b{color:var(--ink);font-weight:500}
+</style>
+<section class="band"><div class="wrap">
+  <h2>Where the tax goes</h2><svg class="brush" viewBox="0 0 220 12" preserveAspectRatio="none" aria-hidden="true"><path d="M3 7c40-5 82-6 122-3s60 3 92-1" stroke="#d7261e" stroke-width="5" fill="none" stroke-linecap="round" filter="url(#rough)"/></svg>
+  <p class="soft" style="margin-top:8px">Each bar is all the money taken out, split by who sends it to the government and what is left.</p>
+  <div class="key" id="key"></div>
+  <div class="split" id="split"></div>
+</div></section>
+
+<style>
+.chartbox{margin-top:20px;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:16px}
+#chart{display:block;width:100%;height:260px}
+.hdec svg{display:block;width:210px;height:50px}
+</style>
+<section class="band" style="padding-top:0"><svg class="corner" style="right:5%;top:0;width:120px;height:60px" viewBox="0 0 120 60" aria-hidden="true"><ellipse cx="20" cy="14" rx="5" ry="2.6" transform="rotate(20 20 14)" fill="#d7261e"/><ellipse cx="60" cy="36" rx="5" ry="2.6" transform="rotate(-30 60 36)" fill="#d7261e"/><ellipse cx="96" cy="10" rx="5" ry="2.6" transform="rotate(40 96 10)" fill="#d7261e"/><ellipse cx="104" cy="48" rx="5" ry="2.6" transform="rotate(10 104 48)" fill="#d7261e"/><ellipse cx="38" cy="52" rx="5" ry="2.6" transform="rotate(-15 38 52)" fill="#d7261e"/></svg><div class="wrap">
+  <h2>Clean money at every salary level</h2><svg class="brush" viewBox="0 0 220 12" preserveAspectRatio="none" aria-hidden="true"><path d="M3 7c40-5 82-6 122-3s60 3 92-1" stroke="#d7261e" stroke-width="5" fill="none" stroke-linecap="round" filter="url(#rough)"/></svg>
+  <p class="soft" style="margin-top:8px">From no salary to all salary, the rest paid as dividends. The red dot is the best split.</p>
+  <div class="chartbox"><svg id="chart" role="img" aria-label="Clean money in hand by salary level"></svg></div>
+</div></section>
+
+<style>
+.scroll{overflow-x:auto;margin-top:18px}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+thead th{background:var(--ink);color:var(--bg);font-weight:500}
+tr.k td{font-weight:700;background:var(--red2)}
+.notes{margin-top:26px;display:grid;gap:6px;font-size:14px;color:var(--soft);max-width:900px}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Detailed numbers</h2><svg class="brush" viewBox="0 0 220 12" preserveAspectRatio="none" aria-hidden="true"><path d="M3 7c40-5 82-6 122-3s60 3 92-1" stroke="#d7261e" stroke-width="5" fill="none" stroke-linecap="round" filter="url(#rough)"/></svg>
+  <div class="scroll"><table id="tbl"></table></div>
+  <div class="notes">
+    <p>Tax withheld from salary is the tax payroll would deduct on that salary. Any other tax the owner pays with the T1 return.</p>
+    <p>Salary builds RRSP room and a CPP/QPP pension. Dividends do not. Both shares of CPP/QPP count here as tax.</p>
+    <p>All dividends are non-eligible. The small business rate applies to all the money; above $500,000 a higher rate applies in real life. Quebec uses the general rate (the company is assumed to have under 5,500 paid hours).</p>
+    <p>Not included: provincial low-income reductions, refundable credits, EI (owners with over 40% of shares are usually exempt), employer health tax, WSIB/CNESST, TOSI, passive income rules.</p>
+    <p>Estimates: Ontario 2026 small business rate 2.7% (blend for a calendar year); Quebec 2027 QPP, QPIP and brackets; Quebec 2027 dividend credit (proposed); BC 2027 basic personal amount kept at $13,216.</p>
+    <p>A planning estimate, not tax advice.</p>
+  </div>
+</div></section>
+
+<script>
+{
+const D={"fed":{"2026":{"t1":58523,"t2":117045,"t3":181440,"t4":258482,"r1":0.14,"r2":0.205,"r3":0.26,"r4":0.29,"r5":0.33,"BPAmax":16452,"BPAmin":14829,"CEA":1501,"Cr":0.14,"Gross":0.15,"DTC":0.090301,"SBD":0.09,"RRSPlim":35390,"RRSPpct":0.18,"Ex":3500},"2027":{"t1":60044,"t2":120088,"t3":186157,"t4":265203,"r1":0.14,"r2":0.205,"r3":0.26,"r4":0.29,"r5":0.33,"BPAmax":16879,"BPAmin":15214,"CEA":1540,"Cr":0.14,"Gross":0.15,"DTC":0.090301,"SBD":0.09,"RRSPlim":36390,"RRSPpct":0.18,"Ex":3500}},"prov":{"AB 2026":{"PenCredit":1,"CEA":0,"S1":0,"S1r":0,"S2":0,"S2r":0,"OHP":0,"Abate":0,"WDr":0,"WDmax":0,"H1":0,"H2":0,"H3":0,"GenQC":null,"QPIPee":0,"QPIPer":0,"QPIPmie":0,"CNT":0,"HSFer":0,"PTex":1000000000000,"PTnotch":1000000000000,"PTnr":0,"PTfr":0,"PTee":0,"BPAmin":null,"BPAstart":null,"BPAend":null,"PenRate":0.0595,"PenBase":0.0495,"YMPE":74600,"YAMPE":85000,"PenRate2":0.04,"t1":61200,"t2":154259,"t3":185111,"t4":246813,"t5":370220,"t6":null,"t7":null,"r1":0.08,"r2":0.1,"r3":0.12,"r4":0.13,"r5":0.14,"r6":0.15,"r7":0.15,"r8":0.15,"BPA":22769,"DTC":0.0218,"SBD":0.02},"BC 2026":{"PenCredit":1,"CEA":0,"S1":0,"S1r":0,"S2":0,"S2r":0,"OHP":0,"Abate":0,"WDr":0,"WDmax":0,"H1":0,"H2":0,"H3":0,"GenQC":null,"QPIPee":0,"QPIPer":0,"QPIPmie":0,"CNT":0,"HSFer":0,"PTex":1000000,"PTnotch":1500000,"PTnr":0.0585,"PTfr":0.0195,"PTee":0,"BPAmin":null,"BPAstart":null,"BPAend":null,"PenRate":0.0595,"PenBase":0.0495,"YMPE":74600,"YAMPE":85000,"PenRate2":0.04,"t1":50363,"t2":100728,"t3":115648,"t4":140430,"t5":190405,"t6":265545,"t7":null,"r1":0.056,"r2":0.077,"r3":0.105,"r4":0.1229,"r5":0.147,"r6":0.168,"r7":0.205,"r8":0.205,"BPA":13216,"DTC":0.0196,"SBD":0.02},"MB 2026":{"PenCredit":1,"CEA":0,"S1":0,"S1r":0,"S2":0,"S2r":0,"OHP":0,"Abate":0,"WDr":0,"WDmax":0,"H1":0,"H2":0,"H3":0,"GenQC":null,"QPIPee":0,"QPIPer":0,"QPIPmie":0,"CNT":0,"HSFer":0,"PTex":2500000,"PTnotch":5000000,"PTnr":0.043,"PTfr":0.0215,"PTee":0,"BPAmin":0,"BPAstart":200000,"BPAend":400000,"PenRate":0.0595,"PenBase":0.0495,"YMPE":74600,"YAMPE":85000,"PenRate2":0.04,"t1":47000,"t2":100000,"t3":null,"t4":null,"t5":null,"t6":null,"t7":null,"r1":0.108,"r2":0.1275,"r3":0.174,"r4":0.174,"r5":0.174,"r6":0.174,"r7":0.174,"r8":0.174,"BPA":15780,"DTC":0.007835,"SBD":0.0},"NB 2026":{"PenCredit":1,"CEA":0,"S1":0,"S1r":0,"S2":0,"S2r":0,"OHP":0,"Abate":0,"WDr":0,"WDmax":0,"H1":0,"H2":0,"H3":0,"GenQC":null,"QPIPee":0,"QPIPer":0,"QPIPmie":0,"CNT":0,"HSFer":0,"PTex":1000000000000,"PTnotch":1000000000000,"PTnr":0,"PTfr":0,"PTee":0,"BPAmin":null,"BPAstart":null,"BPAend":null,"PenRate":0.0595,"PenBase":0.0495,"YMPE":74600,"YAMPE":85000,"PenRate2":0.04,"t1":52333,"t2":104666,"t3":193861,"t4":null,"t5":null,"t6":null,"t7":null,"r1":0.094,"r2":0.14,"r3":0.16,"r4":0.195,"r5":0.195,"r6":0.195,"r7":0.195,"r8":0.195,"BPA":13664,"DTC":0.0275,"SBD":0.025},"NL 2026":{"PenCredit":1,"CEA":0,"S1":0,"S1r":0,"S2":0,"S2r":0,"OHP":0,"Abate":0,"WDr":0,"WDmax":0,"H1":0,"H2":0,"H3":0,"GenQC":null,"QPIPee":0,"QPIPer":0,"QPIPmie":0,"CNT":0,"HSFer":0,"PTex":2000000,"PTnotch":1000000000000,"PTnr":0.02,"PTfr":0,"PTee":0,"BPAmin":null,"BPAstart":null,"BPAend":null,"PenRate":0.0595,"PenBase":0.0495,"YMPE":74600,"YAMPE":85000,"PenRate2":0.04,"t1":44678,"t2":89354,"t3":159528,"t4":223340,"t5":285319,"t6":570638,"t7":1141275,"r1":0.087,"r2":0.145,"r3":0.158,"r4":0.178,"r5":0.198,"r6":0.208,"r7":0.213,"r8":0.218,"BPA":13094,"DTC":0.032,"SBD":0.02},"NS 2026":{"PenCredit":1,"CEA":0,"S1":0,"S1r":0,"S2":0,"S2r":0,"OHP":0,"Abate":0,"WDr":0,"WDmax":0,"H1":0,"H2":0,"H3":0,"GenQC":null,"QPIPee":0,"QPIPer":0,"QPIPmie":0,"CNT":0,"HSFer":0,"PTex":1000000000000,"PTnotch":1000000000000,"PTnr":0,"PTfr":0,"PTee":0,"BPAmin":null,"BPAstart":null,"BPAend":null,"PenRate":0.0595,"PenBase":0.0495,"YMPE":74600,"YAMPE":85000,"PenRate2":0.04,"t1":30995,"t2":61991,"t3":97417,"t4":157124,"t5":null,"t6":null,"t7":null,"r1":0.0879,"r2":0.1495,"r3":0.1667,"r4":0.175,"r5":0.21,"r6":0.21,"r7":0.21,"r8":0.21,"BPA":11932,"DTC":0.015,"SBD":0.015},"NT 2026":{"PenCredit":1,"CEA":0,"S1":0,"S1r":0,"S2":0,"S2r":0,"OHP":0,"Abate":0,"WDr":0,"WDmax":0,"H1":0,"H2":0,"H3":0,"GenQC":null,"QPIPee":0,"QPIPer":0,"QPIPmie":0,"CNT":0,"HSFer":0,"PTex":1000000000000,"PTnotch":1000000000000,"PTnr":0,"PTfr":0,"PTee":0.02,"BPAmin":null,"BPAstart":null,"BPAend":null,"PenRate":0.0595,"PenBase":0.0495,"YMPE":74600,"YAMPE":85000,"PenRate2":0.04,"t1":53003,"t2":106009,"t3":172346,"t4":null,"t5":null,"t6":null,"t7":null,"r1":0.059,"r2":0.086,"r3":0.122,"r4":0.1405,"r5":0.1405,"r6":0.1405,"r7":0.1405,"r8":0.1405,"BPA":18198,"DTC":0.06,"SBD":0.02},"NU 2026":{"PenCredit":1,"CEA":0,"S1":0,"S1r":0,"S2":0,"S2r":0,"OHP":0,"Abate":0,"WDr":0,"WDmax":0,"H1":0,"H2":0,"H3":0,"GenQC":null,"QPIPee":0,"QPIPer":0,"QPIPmie":0,"CNT":0,"HSFer":0,"PTex":1000000000000,"PTnotch":1000000000000,"PTnr":0,"PTfr":0,"PTee":0.02,"BPAmin":null,"BPAstart":null,"BPAend":null,"PenRate":0.0595,"PenBase":0.0495,"YMPE":74600,"YAMPE":85000,"PenRate2":0.04,"t1":55801,"t2":111602,"t3":181439,"t4":null,"t5":null,"t6":null,"t7":null,"r1":0.04,"r2":0.07,"r3":0.09,"r4":0.115,"r5":0.115,"r6":0.115,"r7":0.115,"r8":0.115,"BPA":19659,"DTC":0.0261,"SBD":0.03},"ON 2026":{"PenCredit":1,"CEA":0,"S1":5818,"S1r":0.2,"S2":7446,"S2r":0.36,"OHP":1,"Abate":0,"WDr":0,"WDmax":0,"H1":0,"H2":0,"H3":0,"GenQC":null,"QPIPee":0,"QPIPer":0,"QPIPmie":0,"CNT":0,"HSFer":0,"PTex":1000000,"PTnotch":1000000000000,"PTnr":0.0195,"PTfr":0,"PTee":0,"BPAmin":null,"BPAstart":null,"BPAend":null,"PenRate":0.0595,"PenBase":0.0495,"YMPE":74600,"YAMPE":85000,"PenRate2":0.04,"t1":53891,"t2":107785,"t3":150000,"t4":220000,"t5":null,"t6":null,"t7":null,"r1":0.0505,"r2":0.0915,"r3":0.1116,"r4":0.1216,"r5":0.1316,"r6":0.1316,"r7":0.1316,"r8":0.1316,"BPA":12989,"DTC":0.029863,"SBD":0.027},"PE 2026":{"PenCredit":1,"CEA":0,"S1":0,"S1r":0,"S2":0,"S2r":0,"OHP":0,"Abate":0,"WDr":0,"WDmax":0,"H1":0,"H2":0,"H3":0,"GenQC":null,"QPIPee":0,"QPIPer":0,"QPIPmie":0,"CNT":0,"HSFer":0,"PTex":1000000000000,"PTnotch":1000000000000,"PTnr":0,"PTfr":0,"PTee":0,"BPAmin":null,"BPAstart":null,"BPAend":null,"PenRate":0.0595,"PenBase":0.0495,"YMPE":74600,"YAMPE":85000,"PenRate2":0.04,"t1":33928,"t2":65820,"t3":106890,"t4":142520,"t5":200000,"t6":null,"t7":null,"r1":0.095,"r2":0.1347,"r3":0.166,"r4":0.1762,"r5":0.19,"r6":0.2,"r7":0.2,"r8":0.2,"BPA":15000,"DTC":0.013,"SBD":0.01},"QC 2026":{"PenCredit":0,"CEA":0,"S1":0,"S1r":0,"S2":0,"S2r":0,"OHP":0,"Abate":0.165,"WDr":0.06,"WDmax":1450,"H1":18500,"H2":33500,"H3":64355,"GenQC":0.115,"QPIPee":0.0043,"QPIPer":0.00602,"QPIPmie":103000,"CNT":0.0006,"HSFer":1,"PTex":1000000000000,"PTnotch":1000000000000,"PTnr":0,"PTfr":0,"PTee":0,"BPAmin":null,"BPAstart":null,"BPAend":null,"PenRate":0.063,"PenBase":0.053,"YMPE":74600,"YAMPE":85000,"PenRate2":0.04,"t1":54345,"t2":108680,"t3":132245,"t4":null,"t5":null,"t6":null,"t7":null,"r1":0.14,"r2":0.19,"r3":0.24,"r4":0.2575,"r5":0.2575,"r6":0.2575,"r7":0.2575,"r8":0.2575,"BPA":18952,"DTC":0.0342,"SBD":0.032},"SK 2026":{"PenCredit":1,"CEA":0,"S1":0,"S1r":0,"S2":0,"S2r":0,"OHP":0,"Abate":0,"WDr":0,"WDmax":0,"H1":0,"H2":0,"H3":0,"GenQC":null,"QPIPee":0,"QPIPer":0,"QPIPmie":0,"CNT":0,"HSFer":0,"PTex":1000000000000,"PTnotch":1000000000000,"PTnr":0,"PTfr":0,"PTee":0,"BPAmin":null,"BPAstart":null,"BPAend":null,"PenRate":0.0595,"PenBase":0.0495,"YMPE":74600,"YAMPE":85000,"PenRate2":0.04,"t1":54532,"t2":155805,"t3":null,"t4":null,"t5":null,"t6":null,"t7":null,"r1":0.105,"r2":0.125,"r3":0.145,"r4":0.145,"r5":0.145,"r6":0.145,"r7":0.145,"r8":0.145,"BPA":20381,"DTC":0.02519,"SBD":0.01},"YT 2026":{"PenCredit":1,"CEA":1501,"S1":0,"S1r":0,"S2":0,"S2r":0,"OHP":0,"Abate":0,"WDr":0,"WDmax":0,"H1":0,"H2":0,"H3":0,"GenQC":null,"QPIPee":0,"QPIPer":0,"QPIPmie":0,"CNT":0,"HSFer":0,"PTex":1000000000000,"PTnotch":1000000000000,"PTnr":0,"PTfr":0,"PTee":0,"BPAmin":14829,"BPAstart":181440,"BPAend":258482,"PenRate":0.0595,"PenBase":0.0495,"YMPE":74600,"YAMPE":85000,"PenRate2":0.04,"t1":58523,"t2":117045,"t3":181440,"t4":258482,"t5":500000,"t6":null,"t7":null,"r1":0.064,"r2":0.09,"r3":0.109,"r4":0.1293,"r5":0.128,"r6":0.15,"r7":0.15,"r8":0.15,"BPA":16452,"DTC":0.0067,"SBD":0.0},"AB 2027":{"PenCredit":1,"CEA":0,"S1":0,"S1r":0,"S2":0,"S2r":0,"OHP":0,"Abate":0,"WDr":0,"WDmax":0,"H1":0,"H2":0,"H3":0,"GenQC":null,"QPIPee":0,"QPIPer":0,"QPIPmie":0,"CNT":0,"HSFer":0,"PTex":1000000000000,"PTnotch":1000000000000,"PTnr":0,"PTfr":0,"PTee":0,"BPAmin":null,"BPAstart":null,"BPAend":null,"PenRate":0.0575,"PenBase":0.0475,"YMPE":76700,"YAMPE":87400,"PenRate2":0.04,"t1":62424,"t2":157344,"t3":188813,"t4":251750,"t5":377625,"t6":null,"t7":null,"r1":0.08,"r2":0.1,"r3":0.12,"r4":0.13,"r5":0.14,"r6":0.15,"r7":0.15,"r8":0.15,"BPA":23225,"DTC":0.0218,"SBD":0.02},"BC 2027":{"PenCredit":1,"CEA":0,"S1":0,"S1r":0,"S2":0,"S2r":0,"OHP":0,"Abate":0,"WDr":0,"WDmax":0,"H1":0,"H2":0,"H3":0,"GenQC":null,"QPIPee":0,"QPIPer":0,"QPIPmie":0,"CNT":0,"HSFer":0,"PTex":1000000,"PTnotch":1500000,"PTnr":0.0585,"PTfr":0.0195,"PTee":0,"BPAmin":null,"BPAstart":null,"BPAend":null,"PenRate":0.0575,"PenBase":0.0475,"YMPE":76700,"YAMPE":87400,"PenRate2":0.04,"t1":50363,"t2":100728,"t3":115648,"t4":140430,"t5":190405,"t6":265545,"t7":null,"r1":0.056,"r2":0.077,"r3":0.105,"r4":0.1229,"r5":0.147,"r6":0.168,"r7":0.205,"r8":0.205,"BPA":13216,"DTC":0.0196,"SBD":0.02},"MB 2027":{"PenCredit":1,"CEA":0,"S1":0,"S1r":0,"S2":0,"S2r":0,"OHP":0,"Abate":0,"WDr":0,"WDmax":0,"H1":0,"H2":0,"H3":0,"GenQC":null,"QPIPee":0,"QPIPer":0,"QPIPmie":0,"CNT":0,"HSFer":0,"PTex":2500000,"PTnotch":5000000,"PTnr":0.043,"PTfr":0.0215,"PTee":0,"BPAmin":0,"BPAstart":200000,"BPAend":400000,"PenRate":0.0575,"PenBase":0.0475,"YMPE":76700,"YAMPE":87400,"PenRate2":0.04,"t1":47000,"t2":100000,"t3":null,"t4":null,"t5":null,"t6":null,"t7":null,"r1":0.108,"r2":0.1275,"r3":0.174,"r4":0.174,"r5":0.174,"r6":0.174,"r7":0.174,"r8":0.174,"BPA":15780,"DTC":0.007835,"SBD":0.0},"NB 2027":{"PenCredit":1,"CEA":0,"S1":0,"S1r":0,"S2":0,"S2r":0,"OHP":0,"Abate":0,"WDr":0,"WDmax":0,"H1":0,"H2":0,"H3":0,"GenQC":null,"QPIPee":0,"QPIPer":0,"QPIPmie":0,"CNT":0,"HSFer":0,"PTex":1000000000000,"PTnotch":1000000000000,"PTnr":0,"PTfr":0,"PTee":0,"BPAmin":null,"BPAstart":null,"BPAend":null,"PenRate":0.0575,"PenBase":0.0475,"YMPE":76700,"YAMPE":87400,"PenRate2":0.04,"t1":53693,"t2":107388,"t3":198902,"t4":null,"t5":null,"t6":null,"t7":null,"r1":0.094,"r2":0.14,"r3":0.16,"r4":0.195,"r5":0.195,"r6":0.195,"r7":0.195,"r8":0.195,"BPA":14019,"DTC":0.0275,"SBD":0.025},"NL 2027":{"PenCredit":1,"CEA":0,"S1":0,"S1r":0,"S2":0,"S2r":0,"OHP":0,"Abate":0,"WDr":0,"WDmax":0,"H1":0,"H2":0,"H3":0,"GenQC":null,"QPIPee":0,"QPIPer":0,"QPIPmie":0,"CNT":0,"HSFer":0,"PTex":2000000,"PTnotch":1000000000000,"PTnr":0.02,"PTfr":0,"PTee":0,"BPAmin":null,"BPAstart":null,"BPAend":null,"PenRate":0.0575,"PenBase":0.0475,"YMPE":76700,"YAMPE":87400,"PenRate2":0.04,"t1":46152,"t2":92303,"t3":164792,"t4":230710,"t5":294734,"t6":589469,"t7":1178938,"r1":0.087,"r2":0.145,"r3":0.158,"r4":0.178,"r5":0.198,"r6":0.208,"r7":0.213,"r8":0.218,"BPA":15495,"DTC":0.032,"SBD":0.015},"NS 2027":{"PenCredit":1,"CEA":0,"S1":0,"S1r":0,"S2":0,"S2r":0,"OHP":0,"Abate":0,"WDr":0,"WDmax":0,"H1":0,"H2":0,"H3":0,"GenQC":null,"QPIPee":0,"QPIPer":0,"QPIPmie":0,"CNT":0,"HSFer":0,"PTex":1000000000000,"PTnotch":1000000000000,"PTnr":0,"PTfr":0,"PTee":0,"BPAmin":null,"BPAstart":null,"BPAend":null,"PenRate":0.0575,"PenBase":0.0475,"YMPE":76700,"YAMPE":87400,"PenRate2":0.04,"t1":32080,"t2":64160,"t3":100827,"t4":162624,"t5":null,"t6":null,"t7":null,"r1":0.0879,"r2":0.1495,"r3":0.1667,"r4":0.175,"r5":0.21,"r6":0.21,"r7":0.21,"r8":0.21,"BPA":12350,"DTC":0.015,"SBD":0.015},"NT 2027":{"PenCredit":1,"CEA":0,"S1":0,"S1r":0,"S2":0,"S2r":0,"OHP":0,"Abate":0,"WDr":0,"WDmax":0,"H1":0,"H2":0,"H3":0,"GenQC":null,"QPIPee":0,"QPIPer":0,"QPIPmie":0,"CNT":0,"HSFer":0,"PTex":1000000000000,"PTnotch":1000000000000,"PTnr":0,"PTfr":0,"PTee":0.02,"BPAmin":null,"BPAstart":null,"BPAend":null,"PenRate":0.0575,"PenBase":0.0475,"YMPE":76700,"YAMPE":87400,"PenRate2":0.04,"t1":54381,"t2":108765,"t3":176827,"t4":null,"t5":null,"t6":null,"t7":null,"r1":0.059,"r2":0.086,"r3":0.122,"r4":0.1405,"r5":0.1405,"r6":0.1405,"r7":0.1405,"r8":0.1405,"BPA":18672,"DTC":0.06,"SBD":0.02},"NU 2027":{"PenCredit":1,"CEA":0,"S1":0,"S1r":0,"S2":0,"S2r":0,"OHP":0,"Abate":0,"WDr":0,"WDmax":0,"H1":0,"H2":0,"H3":0,"GenQC":null,"QPIPee":0,"QPIPer":0,"QPIPmie":0,"CNT":0,"HSFer":0,"PTex":1000000000000,"PTnotch":1000000000000,"PTnr":0,"PTfr":0,"PTee":0.02,"BPAmin":null,"BPAstart":null,"BPAend":null,"PenRate":0.0575,"PenBase":0.0475,"YMPE":76700,"YAMPE":87400,"PenRate2":0.04,"t1":57252,"t2":114503,"t3":186156,"t4":null,"t5":null,"t6":null,"t7":null,"r1":0.04,"r2":0.07,"r3":0.09,"r4":0.115,"r5":0.115,"r6":0.115,"r7":0.115,"r8":0.115,"BPA":20170,"DTC":0.0261,"SBD":0.03},"ON 2027":{"PenCredit":1,"CEA":0,"S1":5940,"S1r":0.2,"S2":7603,"S2r":0.36,"OHP":1,"Abate":0,"WDr":0,"WDmax":0,"H1":0,"H2":0,"H3":0,"GenQC":null,"QPIPee":0,"QPIPer":0,"QPIPmie":0,"CNT":0,"HSFer":0,"PTex":1000000,"PTnotch":1000000000000,"PTnr":0.0195,"PTfr":0,"PTee":0,"BPAmin":null,"BPAstart":null,"BPAend":null,"PenRate":0.0575,"PenBase":0.0475,"YMPE":76700,"YAMPE":87400,"PenRate2":0.04,"t1":55023,"t2":110049,"t3":150000,"t4":220000,"t5":null,"t6":null,"t7":null,"r1":0.0505,"r2":0.0915,"r3":0.1116,"r4":0.1216,"r5":0.1316,"r6":0.1316,"r7":0.1316,"r8":0.1316,"BPA":13261,"DTC":0.019863,"SBD":0.022},"PE 2027":{"PenCredit":1,"CEA":0,"S1":0,"S1r":0,"S2":0,"S2r":0,"OHP":0,"Abate":0,"WDr":0,"WDmax":0,"H1":0,"H2":0,"H3":0,"GenQC":null,"QPIPee":0,"QPIPer":0,"QPIPmie":0,"CNT":0,"HSFer":0,"PTex":1000000000000,"PTnotch":1000000000000,"PTnr":0,"PTfr":0,"PTee":0,"BPAmin":null,"BPAstart":null,"BPAend":null,"PenRate":0.0575,"PenBase":0.0475,"YMPE":76700,"YAMPE":87400,"PenRate2":0.04,"t1":33928,"t2":65820,"t3":106890,"t4":142520,"t5":200000,"t6":null,"t7":null,"r1":0.095,"r2":0.1347,"r3":0.166,"r4":0.1762,"r5":0.19,"r6":0.2,"r7":0.2,"r8":0.2,"BPA":15000,"DTC":0.013,"SBD":0.01},"QC 2027":{"PenCredit":0,"CEA":0,"S1":0,"S1r":0,"S2":0,"S2r":0,"OHP":0,"Abate":0.165,"WDr":0.06,"WDmax":1495,"H1":19085,"H2":34085,"H3":66385,"GenQC":0.115,"QPIPee":0.0043,"QPIPer":0.00602,"QPIPmie":106000,"CNT":0.0006,"HSFer":1,"PTex":1000000000000,"PTnotch":1000000000000,"PTnr":0,"PTfr":0,"PTee":0,"BPAmin":null,"BPAstart":null,"BPAend":null,"PenRate":0.063,"PenBase":0.053,"YMPE":76700,"YAMPE":87400,"PenRate2":0.04,"t1":56055,"t2":112105,"t3":136410,"t4":null,"t5":null,"t6":null,"t7":null,"r1":0.14,"r2":0.19,"r3":0.24,"r4":0.2575,"r5":0.2575,"r6":0.2575,"r7":0.2575,"r8":0.2575,"BPA":19549,"DTC":0.0269,"SBD":0.022},"SK 2027":{"PenCredit":1,"CEA":0,"S1":0,"S1r":0,"S2":0,"S2r":0,"OHP":0,"Abate":0,"WDr":0,"WDmax":0,"H1":0,"H2":0,"H3":0,"GenQC":null,"QPIPee":0,"QPIPer":0,"QPIPmie":0,"CNT":0,"HSFer":0,"PTex":1000000000000,"PTnotch":1000000000000,"PTnr":0,"PTfr":0,"PTee":0,"BPAmin":null,"BPAstart":null,"BPAend":null,"PenRate":0.0575,"PenBase":0.0475,"YMPE":76700,"YAMPE":87400,"PenRate2":0.04,"t1":55950,"t2":159856,"t3":null,"t4":null,"t5":null,"t6":null,"t7":null,"r1":0.105,"r2":0.125,"r3":0.145,"r4":0.145,"r5":0.145,"r6":0.145,"r7":0.145,"r8":0.145,"BPA":21411,"DTC":0.02519,"SBD":0.01},"YT 2027":{"PenCredit":1,"CEA":1540,"S1":0,"S1r":0,"S2":0,"S2r":0,"OHP":0,"Abate":0,"WDr":0,"WDmax":0,"H1":0,"H2":0,"H3":0,"GenQC":null,"QPIPee":0,"QPIPer":0,"QPIPmie":0,"CNT":0,"HSFer":0,"PTex":1000000000000,"PTnotch":1000000000000,"PTnr":0,"PTfr":0,"PTee":0,"BPAmin":15214,"BPAstart":186157,"BPAend":265203,"PenRate":0.0575,"PenBase":0.0475,"YMPE":76700,"YAMPE":87400,"PenRate2":0.04,"t1":60044,"t2":120088,"t3":186157,"t4":265203,"t5":500000,"t6":null,"t7":null,"r1":0.064,"r2":0.09,"r3":0.109,"r4":0.1293,"r5":0.128,"r6":0.15,"r7":0.15,"r8":0.15,"BPA":16879,"DTC":0.0067,"SBD":0.0}},"names":{"AB":"Alberta","BC":"British Columbia","MB":"Manitoba","NB":"New Brunswick","NL":"Newfoundland and Labrador","NS":"Nova Scotia","NT":"Northwest Territories","NU":"Nunavut","ON":"Ontario","PE":"Prince Edward Island","QC":"Quebec","SK":"Saskatchewan","YT":"Yukon"}};
+const $=id=>document.getElementById(id);
+const fmt=v=>(v<-0.5?'-':'')+'$'+Math.round(Math.abs(v)).toLocaleString('en-CA');
+const num=id=>{const v=parseFloat(String($(id).value).replace(/[^0-9.]/g,''));return isFinite(v)&&v>0?v:0};
+const order=['AB','BC','MB','NB','NL','NS','NT','NU','ON','PE','QC','SK','YT'];
+$('prov').innerHTML=order.map(c=>`<option value="${c}">${D.names[c]}</option>`).join('');
+$('prov').value='ON';
+
+function br(x,ts,rs){const t=[0,...ts.filter(v=>v)];let tax=0;for(let i=0;i<t.length;i++){const hi=i+1<t.length?t[i+1]:Infinity;if(x>t[i])tax+=(Math.min(x,hi)-t[i])*rs[i]}return tax}
+
+function engine(I){
+  const f=D.fed[I.year],p=D.prov[I.prov+' '+I.year];
+  const pen=S=>p.PenRate*Math.min(Math.max(S-f.Ex,0),p.YMPE-f.Ex)+p.PenRate2*Math.min(Math.max(S-p.YMPE,0),p.YAMPE-p.YMPE);
+  const penBase=S=>p.PenBase*Math.min(Math.max(S-f.Ex,0),p.YMPE-f.Ex);
+  const qee=S=>p.QPIPee*Math.min(S,p.QPIPmie);
+  const hsf=x=>!p.HSFer?0:x*(x<=1e6?.0165:x<7.8e6?.012662+.003838*x/1e6:.0426);
+  const er=S=>pen(S)+p.QPIPer*Math.min(S,p.QPIPmie)+hsf(S)+p.CNT*Math.min(S,p.QPIPmie);
+  const cr=f.SBD+(I.prov==='QC'?p.GenQC:p.SBD);
+  function tax(S,K,oi){
+    const gu=(1+f.Gross)*K, pn=pen(S), b0=penBase(S), q=qee(S);
+    const NI=S+oi+gu-(pn-b0);
+    const ft=br(NI,[f.t1,f.t2,f.t3,f.t4],[f.r1,f.r2,f.r3,f.r4,f.r5]);
+    const bpa=f.BPAmax-(f.BPAmax-f.BPAmin)*Math.min(1,Math.max(0,(NI-f.t3)/(f.t4-f.t3)));
+    const bft=Math.max(0,ft-f.Cr*(bpa+Math.min(f.CEA,S)+b0+q)-f.DTC*gu);
+    const TI=Math.max(0,NI-Math.min(p.WDr*S,p.WDmax));
+    const ts=[1,2,3,4,5,6,7].map(i=>p['t'+i]),rs=[1,2,3,4,5,6,7,8].map(i=>p['r'+i]);
+    let pb=p.BPA;if(p.BPAend&&p.BPAend>(p.BPAstart||0))pb=p.BPA-(p.BPA-p.BPAmin)*Math.min(1,Math.max(0,(NI-p.BPAstart)/(p.BPAend-p.BPAstart)));
+    const b=Math.max(0,br(TI,ts,rs)-p.r1*(pb+p.PenCredit*b0+Math.min(p.CEA,S)));
+    const sur=p.S1r*Math.max(0,b-p.S1)+p.S2r*Math.max(0,b-p.S2);
+    let ohp=0;if(p.OHP&&NI>20000){const T=[[20000,.06,300],[36000,.06,450],[48000,.25,600],[72000,.25,750],[200000,.25,900]];let prev=0;for(let i=0;i<5;i++){const nx=i<4?T[i+1][0]:Infinity;if(NI<=nx){ohp=Math.min(T[i][2],prev+T[i][1]*(NI-T[i][0]));break}prev=T[i][2]}}
+    const hb=oi+K;let h=0;if(p.H1&&hb>p.H1)h=hb<=p.H2?Math.min(150,.01*(hb-p.H1)):hb<=p.H3?150:Math.min(1000,150+.01*(hb-p.H3));
+    return bft*(1-p.Abate)+Math.max(0,b+sur-p.DTC*gu)+ohp+h;
+  }
+  const S0=I.s0,D0=I.d0,X=I.amt;
+  const baseTax=tax(S0,D0,I.oi);
+  const baseWh=S0>0?tax(S0,0,0):0;
+  function run(s){
+    const S=S0+s;
+    const emp=er(S)-er(S0);
+    const H=Math.max(0,X-s-emp),corp=H*cr,K=H-corp;
+    const eeC=pen(S)-pen(S0)+qee(S)-qee(S0)+p.PTee*s;
+    const ptax=tax(S,D0+K,I.oi)-baseTax;
+    const wht=s>0?tax(S,0,0)-baseWh:0;
+    const t1=ptax-wht;
+    const cash=s+K-eeC-ptax;
+    const byCorp=corp+emp+eeC+wht;
+    return {s,K,corp,emp,eeC,wht,t1,byCorp,ptax,cash,total:byCorp+t1,cpp:pen(S)-pen(S0)+pen(S)-pen(S0),rrsp:Math.min(f.RRSPpct*S,f.RRSPlim)-Math.min(f.RRSPpct*S0,f.RRSPlim)};
+  }
+  let smax=X/1.1;for(let i=0;i<40;i++)smax=Math.max(0,X-(er(S0+smax)-er(S0)));
+  const grid=[];const N=200;for(let k=0;k<=N;k++)grid.push(run(smax*k/N));
+  let best=grid.reduce((a,b)=>b.cash>a.cash+0.005?b:a,grid[0]);
+  const lo=Math.max(0,best.s-smax/N),hi=Math.min(smax,best.s+smax/N);
+  for(let k=0;k<=40;k++){const r=run(lo+(hi-lo)*k/40);if(r.cash>best.cash+0.005)best=r}
+  return {sal:run(smax),div:run(0),mix:best,grid,cr};
+}
+
+const COL={corp:'#141210',wh:'#8b847c',t1:'#d7261e',cash:'#e9d9b8'};
+$('key').innerHTML=[['Corporation pays: corporate tax, employer CPP/QPP',COL.corp],['Corporation withholds from salary and sends',COL.wh],['Owner pays on the T1 return',COL.t1],['Clean money in hand',COL.cash]].map(k=>`<span><i style="background:${k[1]};outline:1px solid var(--line)"></i>${k[0]}</span>`).join('');
+
+let R=null;
+function draw(){
+  if(!R)return;const svg=$('chart'),w=svg.clientWidth||600,h=260,m={l:76,r:14,t:14,b:36};
+  const g=R.grid,x1=g[g.length-1].s||1,ys=g.map(r=>r.cash),y0=Math.min(...ys),y1=Math.max(...ys),pad=(y1-y0)*.15||1000;
+  const X=v=>m.l+v/x1*(w-m.l-m.r),Y=v=>h-m.b-(v-(y0-pad))/((y1-y0)+2*pad)*(h-m.t-m.b);
+  const ink=getComputedStyle(document.body).color;
+  const d=g.map((r,i)=>(i?'L':'M')+X(r.s).toFixed(1)+' '+Y(r.cash).toFixed(1)).join('');
+  svg.innerHTML=[y0-pad/2,(y0+y1)/2,y1+pad/2].map(t=>`<line x1="${m.l}" x2="${w-m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/><text x="${m.l-8}" y="${Y(t)+4}" fill="var(--soft)" font-size="13" text-anchor="end">${fmt(t)}</text>`).join('')
+   +[0,x1/2,x1].map((t,i)=>`<text x="${X(t)}" y="${h-12}" fill="var(--soft)" font-size="13" text-anchor="${['start','middle','end'][i]}">${fmt(t)} salary</text>`).join('')
+   +`<path d="${d}" fill="none" stroke="${ink}" stroke-width="3"/>`
+   +`<circle cx="${X(R.mix.s)}" cy="${Y(R.mix.cash)}" r="9" fill="#d7261e" stroke="var(--bg)" stroke-width="3"/>`;
+}
+const ro=new ResizeObserver(draw);ro.observe($('chart'));
+
+function update(){
+  const I={prov:$('prov').value,year:$('year').value,amt:num('amt'),s0:num('s0'),d0:num('d0'),oi:num('oi')};
+  try{localStorage.setItem('ccpc-calc-2',JSON.stringify(I))}catch(e){}
+  R=engine(I);
+  const S3=[['Salary only',R.sal],['Dividends only',R.div],['Best combination',R.mix]];
+  const minT=Math.min(...S3.map(s=>s[1].total));
+  const bi=S3.findIndex(s=>s[1].total<=minT+0.005);
+  const line=(l,v,c='')=>`<div class="line ${c}"><span>${l}</span><b>${fmt(v)}</b></div>`;
+  $('cards').innerHTML=S3.map((s,i)=>{const r=s[1];return `<article class="card${i===bi?' best':''}">${i===bi?'<span class="seal">Least tax</span>':''}
+    <h3>${s[0]}</h3>
+    ${line('Salary',r.s)}${line('Dividends',r.K)}
+    ${line('Corporation pays',r.byCorp)}${line('Owner pays',r.t1)}
+    ${line('Total tax to the CRA',r.total,'tot')}
+    <div class="cash"><span>Clean money in hand</span><b class="num">${fmt(r.cash)}</b></div></article>`}).join('');
+  const m=R.mix;
+  $('take').innerHTML=I.amt>0?`Take <b class="num">${fmt(m.s)}</b> as salary and <b class="num">${fmt(m.K)}</b> as dividends.`:'Enter an amount to take out.';
+  const worst=Math.max(...S3.map(s=>s[1].total));
+  $('takeSub').textContent=I.amt>0?`Total tax ${fmt(m.total)}. Clean money in hand ${fmt(m.cash)}. That is ${fmt(worst-m.total)} less tax than the most expensive way.`:'';
+  $('split').innerHTML=S3.map(s=>{const r=s[1],T=r.corp+r.emp+r.eeC+r.wht+r.t1+r.cash||1;
+    const seg=(v,c)=>v>0.5?`<span title="${fmt(v)}" style="width:${(v/T*100).toFixed(2)}%;background:${c}"></span>`:'';
+    return `<div class="srow"><h3>${s[0]}</h3><div><div class="bar">${seg(r.corp+r.emp,COL.corp)}${seg(r.eeC+r.wht,COL.wh)}${seg(Math.max(0,r.t1),COL.t1)}${seg(r.cash,COL.cash)}</div>
+    <div class="sub"><span>Corporate tax <b>${fmt(r.corp)}</b></span><span>Employer CPP/QPP <b>${fmt(r.emp)}</b></span><span>Withheld from salary <b>${fmt(r.eeC+r.wht)}</b></span><span>Owner on T1 <b>${fmt(r.t1)}</b></span><span>Clean money <b>${fmt(r.cash)}</b></span></div></div></div>`}).join('');
+  const rows=[['Salary','s'],['Dividends','K'],['Corporate income tax','corp'],['Employer CPP/QPP and payroll taxes','emp'],['Employee CPP/QPP withheld','eeC'],['Income tax withheld from salary','wht'],['Total the corporation pays and sends','byCorp',1],['Owner pays on the T1 return','t1',1],['Total tax to the CRA','total',1],['Clean money in hand','cash',1],['CPP/QPP contributions, both shares','cpp'],['RRSP room created','rrsp']];
+  $('tbl').innerHTML=`<thead><tr><th>Item</th>${S3.map(s=>`<th>${s[0]}</th>`).join('')}</tr></thead><tbody>`+rows.map(l=>`<tr${l[2]?' class="k"':''}><td>${l[0]}</td>${S3.map(s=>`<td>${fmt(s[1][l[1]])}</td>`).join('')}</tr>`).join('')+`<tr><td>Combined corporate tax rate</td>${S3.map(()=>`<td>${(R.cr*100).toFixed(2)}%</td>`).join('')}</tr></tbody>`;
+  draw();
+}
+try{const s=JSON.parse(localStorage.getItem('ccpc-calc-2')||'null');if(s){if(s.prov)$('prov').value=s.prov;if(s.year)$('year').value=s.year;if(s.amt)$('amt').value=Number(s.amt).toLocaleString('en-CA');for(const k of ['s0','d0','oi'])if(s[k])$(k).value=Number(s[k]).toLocaleString('en-CA');if(s.s0||s.d0||s.oi)$('more').open=true}}catch(e){}
+const fit=()=>{document.body.style.zoom=Math.min(1,innerWidth/1100)};fit();addEventListener('resize',fit);
+$('f').addEventListener('input',update);$('f').addEventListener('change',update);$('f').addEventListener('submit',e=>e.preventDefault());
+update();
+}
+</script>
+</body>
+</html>
