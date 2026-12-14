@@ -1342,6 +1342,21 @@ input[data-list]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://w
 </style>
 <style>
 /* season scenes in the cat card */
+.dc-scene .tide{animation:ds-tide 5s ease-in-out infinite}
+@keyframes ds-tide{0%,100%{transform:translateY(-3px);opacity:.75}50%{transform:translateY(5px);opacity:1}}
+.dc-scene .crabwalk{animation:ds-crab 22s linear infinite}
+@keyframes ds-crab{from{transform:translateX(-40px)}to{transform:translateX(var(--to))}}
+.dc-scene .crabbob{animation:ds-bob .3s ease-in-out infinite alternate}
+@keyframes ds-bob{from{transform:translateY(0)}to{transform:translateY(-1.2px)}}
+.dc-scene .legA2,.dc-scene .legB2{transform-box:fill-box;transform-origin:0 0;animation:ds-leg2 .3s ease-in-out infinite alternate}
+.dc-scene .legB2{animation-direction:alternate-reverse}
+@keyframes ds-leg2{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
+.dc-scene .clawL,.dc-scene .clawR{transform-box:fill-box;transform-origin:100% 100%;animation:ds-claw 1.2s ease-in-out infinite alternate}
+.dc-scene .clawR{transform-origin:0 100%;animation-delay:-.6s}
+@keyframes ds-claw{from{transform:rotate(-10deg)}to{transform:rotate(10deg)}}
+@keyframes ds-wave{to{stroke-dashoffset:-48}}
+.dc-scene .rays{transform-box:fill-box;transform-origin:center;animation:ds-spin 18s linear infinite}
+.dc-scene .wavy{stroke-dasharray:6 6;animation:ds-wave 2.4s linear infinite}
 .dc-scene .rays{transform-box:fill-box;transform-origin:center;animation:ds-spin 18s linear infinite}
 .dc-scene .bounce{animation:ds-bounce 1.6s cubic-bezier(.45,0,.55,1) infinite}
 @keyframes ds-bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-26px)}}
@@ -5770,7 +5785,7 @@ function catEmpty(text){
   return '<div class="catempty">' + catSit('side') + '<p class="muted">' + text + '</p></div>';
 }
 
-/* ---------------------------------------------------------------- season scenes in the cat card (summer is being redrawn) */
+/* ---------------------------------------------------------------- season scenes in the cat card */
 var SEASON_SCENES = (function(){
 const R=(a,b)=>a+Math.random()*(b-a);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -5854,19 +5869,23 @@ spring:W=>{EG=0;const c=W-120,K=[{base:'#B3121B',band:'#151515',acc:'#F2C14E'},{
  return G+extra+egg(c-62,28,43,K[2])+egg(c,36,57,K[1])+egg(c+75,46,74,K[0],true)+
  [[c-110,94],[c+118,95],[c+132,91]].map(p=>`<g transform="translate(${p[0]} ${p[1]})"><path d="M0 0 q-3 -6 -6 -8 M0 0 q1 -7 0 -10 M0 0 q3 -6 6 -7" stroke="#6BAF5A" stroke-width="1.4" fill="none" stroke-linecap="round"/></g>`).join('')},
 summer:W=>{const sun=x=>`<g transform="translate(${x} 22)"><g class="rays">${Array.from({length:12},(_,i)=>`<path transform="rotate(${i*30})" d="M0 -19 L2.5 -14 L-2.5 -14Z" fill="#FFB020"/>`).join('')}</g><circle r="12" fill="#FFC93C"/><circle cx="-4" cy="-3" r="1.3" fill="#7A4A00"/><circle cx="4" cy="-3" r="1.3" fill="#7A4A00"/><path d="M-4 3 q4 4 8 0" stroke="#7A4A00" stroke-width="1.3" fill="none" stroke-linecap="round"/></g>`;
- const ball=x=>`<g transform="translate(${x} 0)"><ellipse class="shadow" cx="0" cy="96" rx="10" ry="2.4" fill="#000"/><g class="bounce" style="animation-delay:${-R(0,1.6)}s"><g transform="translate(0 84)"><circle r="11" fill="#fff"/><path d="M0 -11 A11 11 0 0 1 11 0 L0 0Z" fill="#D30900"/><path d="M0 11 A11 11 0 0 1 -11 0 L0 0Z" fill="#2B5FB8"/><path d="M11 0 A11 11 0 0 1 0 11 L0 0Z" fill="#F2C14E"/><circle r="11" fill="none" stroke="rgba(0,0,0,.2)"/><circle r="2.4" fill="#fff"/><ellipse cx="-4" cy="-5" rx="3" ry="1.6" fill="#fff" opacity=".6"/></g></g></g>`;
- const boat=x=>`<g transform="translate(${x} 92)"><path class="wave wavy" d="M-26 4 q6.5 -4 13 0 t13 0 t13 0 t13 0" stroke="#6FB3D9" stroke-width="1.8" fill="none"/><g class="bobb"><path d="M-16 -4 H16 L11 3 H-11Z" fill="#8A5A2B"/><path d="M0 -4 V-36" stroke="#5A3A1A" stroke-width="1.6"/><path d="M1 -35 L17 -8 H1Z" fill="#fff" stroke="#DDD" stroke-width=".6"/><path d="M-1 -30 L-13 -8 H-1Z" fill="#D30900"/><path d="M0 -36 l7 2 l-7 2z" fill="#F2C14E"/></g></g>`;
- const drink=x=>`<g transform="translate(${x} 96)"><ellipse cx="0" cy="0" rx="13" ry="2.2" fill="rgba(0,0,0,.12)"/><path d="M-13 -14 A13 13 0 0 0 13 -14Z" fill="#7A4E2A"/><ellipse cx="0" cy="-14" rx="13" ry="3.4" fill="#F7EFE2"/><path d="M4 -15 L12 -36" stroke="#D30900" stroke-width="1.8" stroke-linecap="round"/><g transform="translate(-6 -16) rotate(-20)"><path d="M0 0 V-16" stroke="#8A5A2B" stroke-width="1"/><path d="M-9 -14 Q0 -24 9 -14Z" fill="#F2C14E"/><path d="M-9 -14 Q-4.5 -17 0 -14 Q4.5 -17 9 -14" fill="none" stroke="#E2771C" stroke-width=".8"/></g><circle cx="-9" cy="-17" r="2.4" fill="#E23B5A"/></g>`;
- const star=x=>`<g transform="translate(${x} 92) rotate(${R(-20,20)})"><path d="M0 -9 L2.6 -3 L9 -2.8 L4 1.6 L5.6 8 L0 4.4 L-5.6 8 L-4 1.6 L-9 -2.8 L-2.6 -3Z" fill="#F08A24" stroke="#C9601A" stroke-width=".8" stroke-linejoin="round"/>${[[0,-4],[2,0],[-2,0],[2.6,3.6],[-2.6,3.6]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r=".8" fill="#FFD9A8"/>`).join('')}</g>`;
- const shell=x=>`<g transform="translate(${x} 95)"><path d="M-9 0 Q-10 -12 0 -14 Q10 -12 9 0Z" fill="#F7C9D6" stroke="#E89BB0" stroke-width=".8"/>${[-6,-3,0,3,6].map(t=>`<path d="M0 -1 L${t} -12" stroke="#E89BB0" stroke-width=".7"/>`).join('')}<rect x="-3" y="-1.5" width="6" height="2.5" rx="1" fill="#E89BB0"/></g>`;
- const items=[ball,boat,drink,star,boat,shell,ball,drink];let out='',x=60,i=0;const stop=W-260;
- while(x<stop){out+=items[i%items.length](x);x+=R(85,115);i++;}
- return G+sun(Math.min(W-280,Math.max(140,W*.42)))+out+frond(W+10,-18,150,215,-5,4,4.2)+frond(W+12,-8,116,180,-4,5,3.6)+frond(W+8,116,-152,190,-4,4,3.9)+frond(W+14,40,180,150,-4,4,4.4);},
+ const wav=(y,a,n)=>{let d=`M-20 ${y}`;for(let x=-20;x<W+40;x+=n)d+=` q${n/4} ${-a} ${n/2} 0 t${n/2} 0`;return d;};
+ const sea=`<path d="${wav(72,2.5,40)} V100 H-20Z" fill="#7CC4E4"/><path class="wavy" d="${wav(76,1.6,30)}" stroke="#E8F6FC" stroke-width="1.2" fill="none" opacity=".8"/>`;
+ const sand=`<path d="M-20 86 Q${W*.25} 82 ${W*.5} 85 T${W+20} 84 V100 H-20Z" fill="#F3DDAA"/>`;
+ const tide=`<g class="tide"><path d="${wav(83,2,34)} L${W+20} 88 Q${W*.5} 92 -20 88Z" fill="#A9DBF0" opacity=".85"/><path d="M-20 88 Q${W*.5} 92 ${W+20} 88" stroke="#FFFFFF" stroke-width="2" fill="none" stroke-linecap="round" opacity=".9"/></g>`;
+ let deco='';for(let x=70;x<W-180;x+=R(90,140))deco+=pick([`<g transform="translate(${x} 96) rotate(${R(-25,25)}) scale(.8)"><path d="M0 -9 L2.6 -3 L9 -2.8 L4 1.6 L5.6 8 L0 4.4 L-5.6 8 L-4 1.6 L-9 -2.8 L-2.6 -3Z" fill="#F08A24" stroke="#C9601A" stroke-width=".8" stroke-linejoin="round"/></g>`,`<g transform="translate(${x} 98) scale(.7)"><path d="M-9 0 Q-10 -12 0 -14 Q10 -12 9 0Z" fill="#F7C9D6" stroke="#E89BB0" stroke-width=".8"/>${[-6,-3,0,3,6].map(t=>`<path d="M0 -1 L${t} -12" stroke="#E89BB0" stroke-width=".7"/>`).join('')}</g>`]);
+ const crab=`<g class="crabwalk" style="--to:${W+40}px"><g transform="translate(0 93)"><g class="crabbob">
+<g stroke="#C2361A" stroke-width="1.6" stroke-linecap="round" fill="none">${[-1,1].map(sd=>[0,1,2].map(i=>`<path class="${i%2?'legA2':'legB2'}" d="M${sd*5} ${1+i*1.5} l${sd*5} ${2+i} l${sd*1.5} 2.5"/>`).join('')).join('')}</g>
+<path d="M-6 -2 q-5 -6 -9 -5 M6 -2 q5 -6 9 -5" stroke="#C2361A" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<g class="clawL"><path d="M-15 -7 q-5 -1 -5 -5 q3 1 4 3 q1 -3 4 -3 q0 4 -3 5z" fill="#E0482A"/></g><g class="clawR"><path d="M15 -7 q5 -1 5 -5 q-3 1 -4 3 q-1 -3 -4 -3 q0 4 3 5z" fill="#E0482A"/></g>
+<ellipse cx="0" cy="0" rx="9" ry="6" fill="#E0482A"/><ellipse cx="-2" cy="-2" rx="4" ry="2" fill="#F27458" opacity=".7"/>
+<path d="M-3 -5 V-10 M3 -5 V-10" stroke="#C2361A" stroke-width="1.4"/><circle cx="-3" cy="-11" r="2" fill="#fff"/><circle cx="3" cy="-11" r="2" fill="#fff"/><circle cx="-2.6" cy="-11" r=".9" fill="#1A1A1A"/><circle cx="3.4" cy="-11" r=".9" fill="#1A1A1A"/>
+<path d="M-2 2 q2 1.5 4 0" stroke="#8E2410" stroke-width=".9" fill="none" stroke-linecap="round"/></g></g></g>`;
+ return G+sun(Math.min(W-300,Math.max(120,W*.4)))+sea+sand+tide+deco+crab+frond(W+10,-18,150,215,-5,4,4.2)+frond(W+12,-8,116,180,-4,5,3.6)+frond(W+8,116,-152,190,-4,4,3.9)+frond(W+14,40,180,150,-4,4,4.4);},
 autumn:W=>{let l='';for(let i=0;i<Math.round(W/22);i++)l+=`<g transform="translate(${R(40,W+160)} ${R(5,80)})"><g class="blow" style="--dx:${-R(180,300)}px;--dy:${R(-10,25)}px;animation-duration:${R(5,10)}s;animation-delay:${-R(0,10)}s"><g class="spin" style="animation-duration:${R(2,5)}s;scale:${R(1.3,1.9).toFixed(2)}">${maple(pick(['#D30900','#E7B416','#E2771C','#6C9A3E','#B5321F']))}</g></g></g>`;
  return G+pumpkin(W-150,1.45)+pumpkin(W-70,.95)+l;}
 };
 
-delete SC.summer;
 return SC;
 })();
 (function(){
