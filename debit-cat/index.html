@@ -1340,6 +1340,56 @@ input[data-list]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://w
 :root:not([data-theme="orange"]):not([data-theme="dark"]) .sidenav .tab[aria-selected="true"]{border-left-color:#D30900}
 .cat-mug{fill:#D30900} .cat-mug-h{stroke:#D30900} .chkpill{background:#D30900}
 </style>
+<style>
+/* season scenes in the cat card */
+.dc-scene .rays{transform-box:fill-box;transform-origin:center;animation:ds-spin 18s linear infinite}
+.dc-scene .bounce{animation:ds-bounce 1.6s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes ds-bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-26px)}}
+.dc-scene .shadow{transform-box:fill-box;transform-origin:center;animation:ds-shadow 1.6s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes ds-shadow{0%,100%{transform:scale(1);opacity:.18}50%{transform:scale(.55);opacity:.08}}
+.dc-scene .bobb{transform-box:fill-box;transform-origin:50% 100%;animation:ds-bobb 3s ease-in-out infinite alternate}
+@keyframes ds-bobb{from{transform:rotate(-5deg) translateY(0)}to{transform:rotate(5deg) translateY(-2px)}}
+.dc-scene .wavy{stroke-dasharray:6 6;animation:ds-wave 2.4s linear infinite}
+
+.dc-scene .swing{animation:ds-swing ease-in-out infinite alternate}
+@keyframes ds-swing{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+.dc-scene .fall{animation:ds-fall linear infinite}
+@keyframes ds-fall{from{transform:translate(0,-12px)}to{transform:translate(var(--dx),112px)}}
+.dc-scene .spin{transform-box:fill-box;transform-origin:center;animation:ds-spin linear infinite}
+@keyframes ds-spin{to{transform:rotate(360deg)}}
+.dc-scene .blow{animation:ds-blow linear infinite}
+@keyframes ds-blow{from{transform:translate(0,0)}to{transform:translate(var(--dx),var(--dy))}}
+.dc-scene .frond{animation:ds-frond ease-in-out infinite alternate}
+@keyframes ds-frond{from{transform:rotate(var(--a1))}to{transform:rotate(var(--a2))}}
+.dc-scene .wob{transform-box:fill-box;transform-origin:50% 100%;animation:ds-wob 9s ease-in-out infinite}
+@keyframes ds-wob{0%,8%,100%{transform:rotate(0)}10%{transform:rotate(-7deg)}13%{transform:rotate(6deg)}16%{transform:rotate(-5deg)}19%{transform:rotate(3deg)}22%{transform:rotate(0)}48%{transform:rotate(0)}50%{transform:rotate(-4deg)}52%{transform:rotate(4deg)}54%{transform:rotate(0)}}
+.dc-scene .cap{transform-box:view-box;transform-origin:0 0;animation:ds-cap 9s ease-in-out infinite}
+@keyframes ds-cap{0%,26%{transform:rotate(0)}32%,62%{transform:rotate(32deg)}70%,100%{transform:rotate(0)}}
+.dc-scene .chick{animation:ds-chick 9s ease-in-out infinite}
+@keyframes ds-chick{0%,28%{transform:translateY(16px)}36%,58%{transform:translateY(0)}40%{transform:translateY(0) rotate(-6deg)}46%{transform:translateY(0) rotate(6deg)}66%,100%{transform:translateY(16px)}}
+.dc-scene .crack{stroke-dasharray:60;stroke-dashoffset:60;animation:ds-crack 9s ease-in-out infinite}
+@keyframes ds-crack{0%,20%{stroke-dashoffset:60}26%,66%{stroke-dashoffset:0}72%,100%{stroke-dashoffset:60}}
+.dc-scene .chick,.dc-scene .frond,.dc-scene .swing{transform-box:view-box}
+
+.motiv{gap:16px;padding:10px 12px 8px 18px;min-height:104px}
+.motiv .catbtn{flex:none;width:68px;padding:0;border:0;background:none;cursor:pointer;border-radius:10px}
+.motiv .catbtn:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.motiv .catbtn .catsvg{width:100%}
+.motiv .mtxt{flex:0 1 360px}
+.motiv-line{transition:opacity .25s}
+.motiv-line.fade{opacity:0}
+.dc-scene{flex:1 1 auto;align-self:stretch;min-height:88px;overflow:hidden;position:relative}
+.dc-scene svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cat-breath{transform-box:view-box;transform-origin:55px 110px;animation:ds-breathe 6s ease-in-out infinite}
+@keyframes ds-breathe{0%,100%{transform:scale(1,1)}45%,55%{transform:scale(1.035,1.05)}}
+.cat-steam{fill:none;stroke:#9C958A;stroke-width:1.8;stroke-linecap:round;opacity:0;transform-box:fill-box;transform-origin:50% 100%;animation:ds-steam 6s ease-in-out infinite}
+.cat-steam.s2{animation-delay:.35s}.cat-steam.s3{animation-delay:.7s}
+@keyframes ds-steam{0%{opacity:0;transform:translateY(4px) scale(1)}12%{opacity:.85}42%{opacity:0;transform:translateY(-13px) scale(.55)}100%{opacity:0}}
+.cat-puff{fill:none;stroke:#B5AEA3;stroke-width:1.6;stroke-linecap:round;opacity:0;animation:ds-puff 6s ease-in-out infinite}
+@keyframes ds-puff{0%,52%{opacity:0;transform:translate(0,0)}68%{opacity:.75}96%{opacity:0;transform:translate(16px,-5px)}100%{opacity:0}}
+@media(max-width:700px){.motiv{flex-wrap:wrap}.dc-scene{flex-basis:100%;min-height:90px}}
+@media print{.dc-scene{display:none}}
+</style>
 </head><body>
 
 <div class="masthead" id="masthead">
@@ -5701,16 +5751,17 @@ function catSit(mood){
 }
 /* a cat holding a mug */
 function catMug(){
-  return '<svg class="catsvg" viewBox="0 0 110 110" aria-hidden="true" focusable="false">' +
+  return '<svg class="catsvg" viewBox="0 0 110 110" aria-hidden="true" focusable="false"><g class="cat-breath">' +
     '<path class="cat-fur" d="M18 110 C16 84 24 68 36 62 L74 62 C86 68 94 84 92 110 Z"/>' +
     '<path class="cat-fur" d="M27 48 C25 30 33 22 37 20 L35 4 L49 16 C53 15 57 15 61 16 L75 4 L73 20 C77 22 85 30 83 48 C83 60 71 66 55 66 C39 66 27 60 27 48 Z"/>' +
     '<path class="cat-ear" d="M38 17 L37 9 L45 15 Z M72 17 L73 9 L65 15 Z"/>' +
     catEyes('sleepy', 44, 66, 40, 6) +
     '<path class="cat-nose" d="M53 48 h4 l-2 2.5 z"/>' +
-    catWhiskers(55, 50, 16) +
+    catWhiskers(55, 50, 16) + '</g>' +
+    '<path class="cat-steam" d="M48 74 q-3 -5 0 -9 q3 -4 0 -8"/><path class="cat-steam s2" d="M55 74 q-3 -5 0 -9 q3 -4 0 -8"/><path class="cat-steam s3" d="M62 74 q-3 -5 0 -9 q3 -4 0 -8"/>' +
+    '<path class="cat-puff" d="M88 44 q4 -3 8 0 q4 3 8 0"/><path class="cat-puff" style="animation-delay:.2s" d="M90 52 q3 -2.5 6 0 q3 2.5 6 0"/>' +
     '<path class="cat-mug" d="M40 76 h30 v20 a8 8 0 0 1 -8 8 h-14 a8 8 0 0 1 -8 -8 z"/>' +
     '<path class="cat-mug-h" d="M70 81 a7 7 0 0 1 0 14" fill="none" stroke-width="4"/>' +
-    '<path class="cat-steam" d="M50 72 q-3 -5 0 -9 M60 72 q-3 -5 0 -9" fill="none"/>' +
     '<ellipse class="cat-fur" cx="41" cy="88" rx="7" ry="5.5"/><ellipse class="cat-fur" cx="69" cy="88" rx="7" ry="5.5"/></svg>';
 }
 
@@ -5718,10 +5769,125 @@ function catEmpty(text){
   if(!CATS_ON) return '<p class="muted">' + text + '</p>';
   return '<div class="catempty">' + catSit('side') + '<p class="muted">' + text + '</p></div>';
 }
+
+/* ---------------------------------------------------------------- season scenes in the cat card (summer is being redrawn) */
+var SEASON_SCENES = (function(){
+const R=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+const G=`<defs>${[['red','#FF6B5E','#D30900','#7A0500'],['gold','#FFF1A8','#E7B416','#8A6300'],['green','#7FD49B','#1F7A44','#0B3B20'],['silver','#FFFFFF','#C9D1DA','#7D8894'],['blue','#9CC8FF','#2B5FB8','#12306B']].map(g=>`<radialGradient id="o-${g[0]}" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="${g[1]}"/><stop offset=".55" stop-color="${g[2]}"/><stop offset="1" stop-color="${g[3]}"/></radialGradient>`).join('')}
+<radialGradient id="pk" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#FFB560"/><stop offset=".6" stop-color="#F07F1E"/><stop offset="1" stop-color="#B9520B"/></radialGradient>
+<linearGradient id="pl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2E8B57"/><stop offset="1" stop-color="#7CC36A"/></linearGradient></defs>`;
+const flake=(big)=>big?`<g stroke="#B9CBDB" stroke-width="1" stroke-linecap="round"><path d="M0 -4V4M-3.5 -2L3.5 2M-3.5 2L3.5 -2"/></g>`:`<circle r="${R(1,2)}" fill="#C7D5E2"/>`;
+const snow=n=>Array.from({length:n},()=>{const big=Math.random()<.3;return `<g transform="translate(${R(0,620)} 0)"><g class="fall" style="--dx:${R(-20,12)}px;animation-duration:${R(6,12)}s;animation-delay:${-R(0,12)}s">${big?`<g class="spin" style="animation-duration:${R(6,12)}s">${flake(1)}</g>`:flake(0)}</g></g>`}).join('');
+const bow=(c)=>`<path d="M0 0 C-6 -5 -11 -2 -9 2 C-7 5 -3 2 0 0Z M0 0 C6 -5 11 -2 9 2 C7 5 3 2 0 0Z" fill="${c}"/><path d="M0 0 L-4 7 M0 0 L4 7" stroke="${c}" stroke-width="2" stroke-linecap="round"/><circle r="1.8" fill="${c}"/>`;
+const orn=(x,len,r,g,rib,pat,d)=>{const cy=len+4+r;let deco='';
+ if(pat==='band')deco=`<path d="M${-r} ${cy} Q0 ${cy+r*.35} ${r} ${cy}" stroke="#FFF6D8" stroke-width="${r*.22}" fill="none" opacity=".85"/><path d="M${-r*.95} ${cy-r*.3} Q0 ${cy+r*.05} ${r*.95} ${cy-r*.3}" stroke="#FFF6D8" stroke-width="1" fill="none" opacity=".7"/>`;
+ if(pat==='dots')deco=[-.5,0,.5].map(k=>`<circle cx="${k*r}" cy="${cy+(k===0?.15:0)*r}" r="${r*.12}" fill="#FFF6D8" opacity=".9"/>`).join('')+[-.25,.25].map(k=>`<circle cx="${k*r}" cy="${cy+r*.45}" r="${r*.09}" fill="#FFF6D8" opacity=".8"/>`).join('');
+ if(pat==='star')deco=`<path transform="translate(0 ${cy+r*.08}) scale(${r/12})" d="M0 -7V7M-6 -3.5L6 3.5M-6 3.5L6 -3.5" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" opacity=".9"/>`;
+ return `<g class="swing" style="transform-origin:${x}px 0px;animation-duration:${R(2.6,3.8)}s;animation-delay:${d}s"><g transform="translate(${x} 0)">
+<line x1="0" y1="-2" x2="0" y2="${len}" stroke="${rib}" stroke-width="2.2"/>
+<g transform="translate(0 ${len*.35})">${bow(rib)}</g>
+<rect x="-3.4" y="${len}" width="6.8" height="5" rx="1.2" fill="#D9B44A"/><rect x="-3.4" y="${len+1.4}" width="6.8" height="1" fill="#A88520"/>
+<circle cx="0" cy="${cy}" r="${r}" fill="url(#o-${g})"/>${deco}
+<ellipse cx="${-r*.35}" cy="${cy-r*.42}" rx="${r*.28}" ry="${r*.16}" fill="#fff" opacity=".55" transform="rotate(-30 ${-r*.35} ${cy-r*.42})"/></g></g>`;};
+
+const eggPath=(w,h)=>`M0 ${-h} C${.38*w} ${-h} ${.5*w} ${-.55*h} ${.5*w} ${-.38*h} C${.5*w} ${-.12*h} ${.3*w} 0 0 0 C${-.3*w} 0 ${-.5*w} ${-.12*h} ${-.5*w} ${-.38*h} C${-.5*w} ${-.55*h} ${-.38*w} ${-h} 0 ${-h}Z`;
+const zig=(w,y,n,amp)=>{let p='';for(let i=0;i<=n;i++)p+=`${i?'L':'M'}${(-w/2+i*w/n).toFixed(1)} ${(y+(i%2?amp:-amp)).toFixed(1)}`;return p;};
+const star8=(r,c)=>`<g fill="${c}">${[0,45,90,135].map(a=>`<path transform="rotate(${a})" d="M0 ${-r} L${r*.22} 0 L0 ${r} L${-r*.22} 0Z"/>`).join('')}</g>`;
+let EG=0;
+const egg=(x,w,h,k,hatch)=>{const id='e'+(EG++),P=eggPath(w,h);
+ const base=k.base,b=k.band,a=k.acc;
+ const deco=`<rect x="${-w}" y="${-h-2}" width="${2*w}" height="${h+4}" fill="${base}"/>
+<rect x="${-w}" y="${-.56*h}" width="${2*w}" height="${.24*h}" fill="${b}"/>
+<path d="${zig(w*1.1,-.44*h,10,.07*h)}" fill="none" stroke="${a}" stroke-width="${Math.max(1.2,w*.045)}"/>
+<path d="M${-w} ${-.57*h}H${w}M${-w} ${-.31*h}H${w}" stroke="${a}" stroke-width="1.2"/>
+<path d="M${-w} ${-.18*h}H${w}" stroke="${b}" stroke-width="${.05*h}"/>
+${[-.3,-.1,.1,.3].map(t=>`<path d="M${t*w} ${-.15*h} l${-.04*w} ${-.04*h} M${t*w} ${-.15*h} l${.04*w} ${-.04*h}" stroke="${a}" stroke-width="1" fill="none"/>`).join('')}
+<g transform="translate(0 ${-.77*h})">${star8(.13*h,a)}<circle r="${.03*h}" fill="${b}"/></g>
+${[-.32,.32].map(t=>`<circle cx="${t*w}" cy="${-.74*h}" r="${.025*h}" fill="${a}"/>`).join('')}
+${[-.36,-.12,.12,.36].map(t=>`<circle cx="${t*w}" cy="${-.08*h}" r="${.02*h}" fill="${a}"/>`).join('')}`;
+ const cy=-.66*h;
+ const crackPts=zig(w*1.04,cy,7,.05*h);
+ const shade=`<path d="${P}" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="1"/><ellipse cx="${-.18*w}" cy="${-.7*h}" rx="${.08*w}" ry="${.16*h}" fill="#fff" opacity=".25"/>`;
+ const clip=`<clipPath id="${id}"><path d="${P}"/></clipPath>`;
+ if(!hatch) return `<g transform="translate(${x} 96)"><ellipse cx="0" cy="1" rx="${.42*w}" ry="2.6" fill="rgba(0,0,0,.12)"/><g class="wob" style="animation-delay:${-R(0,9)}s">${clip}<g clip-path="url(#${id})">${deco}</g>${shade}</g></g>`;
+ const top=`M${-w} ${-h-6} H${w} V${cy} `+crackPts.replace(/^M/,'L').split('L').filter(Boolean).reverse().map(p=>'L'+p).join('')+`Z`;
+ const bot=`M${-w} 4 H${w} V${cy} `+crackPts.replace(/^M/,'L').split('L').filter(Boolean).reverse().map(p=>'L'+p).join('')+`Z`;
+ return `<g transform="translate(${x} 96)"><ellipse cx="0" cy="1" rx="${.42*w}" ry="2.8" fill="rgba(0,0,0,.12)"/><g class="wob">${clip}
+<clipPath id="${id}t"><path d="${top}"/></clipPath><clipPath id="${id}b"><path d="${bot}"/></clipPath>
+<g class="chick"><g transform="translate(0 ${cy-.06*h})"><circle r="${.2*w}" fill="#FFD84D"/><path d="M${-.03*w} ${-.2*w} q${.02*w} ${-.08*w} ${.07*w} ${-.06*w}" stroke="#E8B400" stroke-width="1.4" fill="none"/>
+<circle cx="${-.07*w}" cy="${-.03*w}" r="1.5" fill="#1A1A1A"/><circle cx="${.08*w}" cy="${-.03*w}" r="1.5" fill="#1A1A1A"/><path d="M${-.03*w} ${.03*w} L${.04*w} ${.03*w} L${.005*w} ${.09*w}Z" fill="#F08A24"/>
+<circle cx="${-.13*w}" cy="${.05*w}" r="1.8" fill="#FFB3A7" opacity=".7"/><circle cx="${.14*w}" cy="${.05*w}" r="1.8" fill="#FFB3A7" opacity=".7"/></g></g>
+<g clip-path="url(#${id}b)"><g clip-path="url(#${id})">${deco}</g><path d="${P}" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="1"/></g>
+<path class="crack" d="${crackPts}" fill="none" stroke="#3A2A1A" stroke-width="1.1" clip-path="url(#${id})"/>
+<g transform="translate(${.52*w} ${cy})"><g class="cap"><g transform="translate(${-.52*w} ${-cy})"><g clip-path="url(#${id}t)"><g clip-path="url(#${id})">${deco}</g><path d="${P}" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="1"/><ellipse cx="${-.18*w}" cy="${-.7*h}" rx="${.08*w}" ry="${.16*h}" fill="#fff" opacity=".25"/></g></g></g></g></g></g>`;};
+
+const frond=(x,y,ang,len,a1,a2,dur)=>{let lv='';const n=15;
+ const pt=t=>[t*len, t*t*len*.28];
+ for(let i=1;i<=n;i++){const t=i/n,[px,py]=pt(t),L=len*.5*(1-t*.62);
+  for(const sd of [1,-1]){const da=(sd>0?1:-1)*(1.0-t*.25),dx=Math.cos(da)*L*.55+L*.35,dy=Math.sin(da)*L*.75+L*.28;
+   const tx=px+dx,ty=py+dy,wid=Math.max(1.2,4.4*(1-t*.55));
+   const nx=-(ty-py),ny=tx-px,nl=Math.hypot(nx,ny)||1,ox=nx/nl*wid,oy=ny/nl*wid;
+   const mx=(px+tx)/2,my=(py+ty)/2+L*.08;
+   lv+=`<path d="M${px.toFixed(1)} ${py.toFixed(1)} Q${(mx+ox).toFixed(1)} ${(my+oy).toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)} Q${(mx-ox).toFixed(1)} ${(my-oy).toFixed(1)} ${px.toFixed(1)} ${py.toFixed(1)}Z" fill="${(i+(sd>0?0:1))%2?'#2E8B57':'#5BAE5F'}"/>`;}}
+ const [ex,ey]=pt(1);
+ return `<g transform="translate(${x} ${y}) rotate(${ang})"><g class="frond" style="transform-origin:0 0;--a1:${a1}deg;--a2:${a2}deg;animation-duration:${dur}s">${lv}
+<path d="M0 0 Q${len*.5} 0 ${ex} ${ey}" stroke="#2A6234" stroke-width="2.2" fill="none" stroke-linecap="round"/></g></g>`;};
+const maple=c=>`<path transform="scale(.26) translate(-50 -42)" d="M50 0 L56 12 L64 8 L61 28 L74 16 L77 22 L90 20 L86 34 L96 38 L74 56 L78 64 L54 60 L55 84 L45 84 L46 60 L22 64 L26 56 L4 38 L14 34 L10 20 L23 22 L26 16 L39 28 L36 8 L44 12 Z" fill="${c}"/>`;
+const pumpkin=(x,s)=>`<g transform="translate(${x} 96) scale(${s})"><ellipse cx="0" cy="1" rx="24" ry="3" fill="rgba(0,0,0,.12)"/>
+<ellipse cx="-12" cy="-15" rx="12" ry="15" fill="url(#pk)"/><ellipse cx="12" cy="-15" rx="12" ry="15" fill="url(#pk)"/><ellipse cx="-5" cy="-16" rx="11" ry="16" fill="url(#pk)"/><ellipse cx="5" cy="-16" rx="11" ry="16" fill="url(#pk)"/>
+<path d="M-12 -29 Q-15 -15 -12 -1 M-4 -31 Q-6 -16 -4 0 M4 -31 Q6 -16 4 0 M12 -29 Q15 -15 12 -1" stroke="#B9520B" stroke-width="1" fill="none" opacity=".7"/>
+<path d="M0 -30 C-1 -36 1 -40 5 -42" stroke="#5A6B2C" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path d="M2 -33 c6 -6 12 0 8 4 c-3 3 -7 0 -4 -2" stroke="#5E8B3A" stroke-width="1.2" fill="none"/>
+<path d="M-2 -31 C-14 -42 -26 -36 -24 -30 C-18 -26 -8 -28 -2 -31Z" fill="#6C9A3E"/><path d="M-2 -31 L-20 -32" stroke="#4E7A2A" stroke-width=".8"/>
+<ellipse cx="-10" cy="-22" rx="3" ry="6" fill="#fff" opacity=".18"/></g>`;
+
+const spread=(W,n,a,b)=>Array.from({length:n},(_,i)=>a+(W-a-b)*(n>1?i/(n-1):.5));
+const SC={
+winter:W=>{const xs=spread(W,Math.max(4,Math.round(W/90)),40,40),C=[['red','#D30900','band'],['gold','#D30900','dots'],['silver','#D30900','star'],['green','#E7B416','band'],['red','#E7B416','star'],['blue','#D30900','dots'],['gold','#D30900','band']],L=[18,34,14,30,22,36,16];
+ return G+Array.from({length:Math.round(W/11)},()=>0).map(()=>{const big=Math.random()<.3;return `<g transform="translate(${R(0,W+20)} 0)"><g class="fall" style="--dx:${R(-20,12)}px;animation-duration:${R(6,12)}s;animation-delay:${-R(0,12)}s">${big?`<g class="spin" style="animation-duration:${R(6,12)}s">${flake(1)}</g>`:flake(0)}</g></g>`}).join('')+
+ xs.map((x,i)=>{const c=C[i%C.length];return orn(x,L[i%L.length],9+(i*7%4),c[0],c[1],c[2],-i*.7)}).join('');},
+spring:W=>{EG=0;const c=W-120,K=[{base:'#B3121B',band:'#151515',acc:'#F2C14E'},{base:'#151515',band:'#E8902A',acc:'#F7E6C4'},{base:'#F2B705',band:'#B3121B',acc:'#151515'},{base:'#2B5FB8',band:'#F2C14E',acc:'#FFFFFF'},{base:'#1F7A44',band:'#F7E6C4',acc:'#B3121B'},{base:'#F7E6C4',band:'#B3121B',acc:'#151515'},{base:'#7A2E8E',band:'#F2C14E',acc:'#FFFFFF'}];
+ const S=[[24,38],[32,48],[28,52],[36,46],[22,34],[30,44],[34,56]];
+ let extra='',x=c-150,i=0;while(x>40){const z=S[i%S.length];extra=egg(x,z[0],z[1],K[(i+3)%K.length])+extra;x-=R(52,78);i++;}
+ return G+extra+egg(c-62,28,43,K[2])+egg(c,36,57,K[1])+egg(c+75,46,74,K[0],true)+
+ [[c-110,94],[c+118,95],[c+132,91]].map(p=>`<g transform="translate(${p[0]} ${p[1]})"><path d="M0 0 q-3 -6 -6 -8 M0 0 q1 -7 0 -10 M0 0 q3 -6 6 -7" stroke="#6BAF5A" stroke-width="1.4" fill="none" stroke-linecap="round"/></g>`).join('')},
+summer:W=>{const sun=x=>`<g transform="translate(${x} 22)"><g class="rays">${Array.from({length:12},(_,i)=>`<path transform="rotate(${i*30})" d="M0 -19 L2.5 -14 L-2.5 -14Z" fill="#FFB020"/>`).join('')}</g><circle r="12" fill="#FFC93C"/><circle cx="-4" cy="-3" r="1.3" fill="#7A4A00"/><circle cx="4" cy="-3" r="1.3" fill="#7A4A00"/><path d="M-4 3 q4 4 8 0" stroke="#7A4A00" stroke-width="1.3" fill="none" stroke-linecap="round"/></g>`;
+ const ball=x=>`<g transform="translate(${x} 0)"><ellipse class="shadow" cx="0" cy="96" rx="10" ry="2.4" fill="#000"/><g class="bounce" style="animation-delay:${-R(0,1.6)}s"><g transform="translate(0 84)"><circle r="11" fill="#fff"/><path d="M0 -11 A11 11 0 0 1 11 0 L0 0Z" fill="#D30900"/><path d="M0 11 A11 11 0 0 1 -11 0 L0 0Z" fill="#2B5FB8"/><path d="M11 0 A11 11 0 0 1 0 11 L0 0Z" fill="#F2C14E"/><circle r="11" fill="none" stroke="rgba(0,0,0,.2)"/><circle r="2.4" fill="#fff"/><ellipse cx="-4" cy="-5" rx="3" ry="1.6" fill="#fff" opacity=".6"/></g></g></g>`;
+ const boat=x=>`<g transform="translate(${x} 92)"><path class="wave wavy" d="M-26 4 q6.5 -4 13 0 t13 0 t13 0 t13 0" stroke="#6FB3D9" stroke-width="1.8" fill="none"/><g class="bobb"><path d="M-16 -4 H16 L11 3 H-11Z" fill="#8A5A2B"/><path d="M0 -4 V-36" stroke="#5A3A1A" stroke-width="1.6"/><path d="M1 -35 L17 -8 H1Z" fill="#fff" stroke="#DDD" stroke-width=".6"/><path d="M-1 -30 L-13 -8 H-1Z" fill="#D30900"/><path d="M0 -36 l7 2 l-7 2z" fill="#F2C14E"/></g></g>`;
+ const drink=x=>`<g transform="translate(${x} 96)"><ellipse cx="0" cy="0" rx="13" ry="2.2" fill="rgba(0,0,0,.12)"/><path d="M-13 -14 A13 13 0 0 0 13 -14Z" fill="#7A4E2A"/><ellipse cx="0" cy="-14" rx="13" ry="3.4" fill="#F7EFE2"/><path d="M4 -15 L12 -36" stroke="#D30900" stroke-width="1.8" stroke-linecap="round"/><g transform="translate(-6 -16) rotate(-20)"><path d="M0 0 V-16" stroke="#8A5A2B" stroke-width="1"/><path d="M-9 -14 Q0 -24 9 -14Z" fill="#F2C14E"/><path d="M-9 -14 Q-4.5 -17 0 -14 Q4.5 -17 9 -14" fill="none" stroke="#E2771C" stroke-width=".8"/></g><circle cx="-9" cy="-17" r="2.4" fill="#E23B5A"/></g>`;
+ const star=x=>`<g transform="translate(${x} 92) rotate(${R(-20,20)})"><path d="M0 -9 L2.6 -3 L9 -2.8 L4 1.6 L5.6 8 L0 4.4 L-5.6 8 L-4 1.6 L-9 -2.8 L-2.6 -3Z" fill="#F08A24" stroke="#C9601A" stroke-width=".8" stroke-linejoin="round"/>${[[0,-4],[2,0],[-2,0],[2.6,3.6],[-2.6,3.6]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r=".8" fill="#FFD9A8"/>`).join('')}</g>`;
+ const shell=x=>`<g transform="translate(${x} 95)"><path d="M-9 0 Q-10 -12 0 -14 Q10 -12 9 0Z" fill="#F7C9D6" stroke="#E89BB0" stroke-width=".8"/>${[-6,-3,0,3,6].map(t=>`<path d="M0 -1 L${t} -12" stroke="#E89BB0" stroke-width=".7"/>`).join('')}<rect x="-3" y="-1.5" width="6" height="2.5" rx="1" fill="#E89BB0"/></g>`;
+ const items=[ball,boat,drink,star,boat,shell,ball,drink];let out='',x=60,i=0;const stop=W-260;
+ while(x<stop){out+=items[i%items.length](x);x+=R(85,115);i++;}
+ return G+sun(Math.min(W-280,Math.max(140,W*.42)))+out+frond(W+10,-18,150,215,-5,4,4.2)+frond(W+12,-8,116,180,-4,5,3.6)+frond(W+8,116,-152,190,-4,4,3.9)+frond(W+14,40,180,150,-4,4,4.4);},
+autumn:W=>{let l='';for(let i=0;i<Math.round(W/22);i++)l+=`<g transform="translate(${R(40,W+160)} ${R(5,80)})"><g class="blow" style="--dx:${-R(180,300)}px;--dy:${R(-10,25)}px;animation-duration:${R(5,10)}s;animation-delay:${-R(0,10)}s"><g class="spin" style="animation-duration:${R(2,5)}s;scale:${R(1.3,1.9).toFixed(2)}">${maple(pick(['#D30900','#E7B416','#E2771C','#6C9A3E','#B5321F']))}</g></g></g>`;
+ return G+pumpkin(W-150,1.45)+pumpkin(W-70,.95)+l;}
+};
+
+delete SC.summer;
+return SC;
+})();
+(function(){
+  function draw(svg){
+    var w = svg.clientWidth || 0, h = svg.clientHeight || 0; if(!w || !h) return;
+    var W = Math.round(100 * w / h); if(Math.abs(W - (+svg.dataset.w || 0)) < 12) return;
+    svg.dataset.w = W; svg.setAttribute('viewBox', '0 0 ' + W + ' 100'); svg.innerHTML = SEASON_SCENES[svg.dataset.s](W);
+  }
+  var ro = new ResizeObserver(function(es){ es.forEach(function(e){ draw(e.target); }); });
+  var mo = new MutationObserver(function(){
+    [].forEach.call(document.querySelectorAll('.dc-scene svg[data-s]:not([data-seen])'), function(svg){ svg.setAttribute('data-seen', '1'); draw(svg); ro.observe(svg); });
+  });
+  mo.observe(document.body, { childList: true, subtree: true });
+})();
+
 function motivCard(){
   if(!CATS_ON) return '';
-  return '<section class="motiv">' + catMug() + '<div><div class="motiv-line" id="motivLine">' + esc(catLine()) + '</div>' +
-    '<button class="lnk small" id="motivNext">Another one</button></div></section>';
+  var season = (function(m){ return m < 2 || m === 11 ? 'winter' : m < 5 ? 'spring' : m < 8 ? 'summer' : 'autumn'; })(new Date().getMonth());
+  return '<section class="motiv"><button type="button" class="catbtn" id="motivNext" title="Tap the cat for a new line" aria-label="Show another line">' + catMug() + '</button>' +
+    '<div class="mtxt"><div class="motiv-line" id="motivLine">' + esc(catLine()) + '</div></div>' +
+    (SEASON_SCENES[season] ? '<div class="dc-scene" aria-hidden="true"><svg data-s="' + season + '" preserveAspectRatio="xMidYMid meet"></svg></div>' : '') + '</section>';
 }
 function catFlash(msg){
   var el = $('flash'); if(!el) return;
@@ -5736,7 +5902,7 @@ function syncCats(){
 }
 
 document.addEventListener('click', function(e){
-  if(e.target.closest('#motivNext')){ var l = $('motivLine'); if(l) l.textContent = catLine(true); }
+  if(e.target.closest('#motivNext')){ var l = $('motivLine'); if(l){ var t = catLine(true); l.classList.add('fade'); setTimeout(function(){ l.textContent = t; l.classList.remove('fade'); }, 250); } }
   var cb = e.target.closest('#catBubble');
   if(cb){ catFlash(catLine(true)); var l2 = $('motivLine'); if(l2) l2.textContent = catLine();
     cb.innerHTML = catPeek('happy'); clearTimeout(cb._t); cb._t = setTimeout(function(){ cb.innerHTML = catPeek('look'); }, 1400); }
@@ -11959,11 +12125,48 @@ document.addEventListener('click', function(ev){
 (function(){ var keep = openForm; openForm = function(kind, arg){ if(kind === 'payentry' && $('drawer').classList.contains('on')) closeDrill(); keep(kind, arg); if(kind === 'payentry') peTotals(); }; })();
 
 syncTabs(); measure();
-(function start(){
+/* ---------------------------------------------------------------- pages: the start page lives at /debit-cat/,
+   an open company at /debit-cat/main/, the sample company at /debit-cat/sample/ */
+var ROUTE_BUSY = false;
+function routeBase(){ return location.pathname.replace(/(main|sample)\/(index\.html)?$/, '').replace(/index\.html$/, ''); }
+function routeNow(){
+  var q = ''; try{ q = new URLSearchParams(location.search).get('go') || ''; }catch(e){}
+  if(q === 'main' || q === 'sample') return q;
+  var m = /\/(main|sample)\/(index\.html)?$/.exec(location.pathname); return m ? m[1] : '';
+}
+function routeSet(r, replace){
+  if(ROUTE_BUSY || /^file:/.test(location.protocol)) return;
+  var url = routeBase() + (r ? r + '/' : '') + location.hash;
+  if(url === location.pathname + location.hash && !location.search) return;
+  try{ history[replace ? 'replaceState' : 'pushState']({ r: r }, '', url); }catch(e){}
+}
+function openLast(){
   var last = ''; try{ last = localStorage.getItem(LAST_KEY) || ''; }catch(e){}
   var bk = last && savedBooks().filter(function(b){ return b.name === last; })[0];
-  if(bk) loadText(bk.text, bk.name, bk.text.length); else goHome();
-})();
+  if(bk){ loadText(bk.text, bk.name, bk.text.length); return true; }
+  return false;
+}
+function openSample(){
+  var ex = savedBooks().filter(function(b){ return b.name === 'sample.beancount'; })[0];
+  if(ex) loadText(ex.text, ex.name, ex.text.length); else loadText(SAMPLE, 'sample.beancount', SAMPLE.length);
+}
+function openRoute(r){
+  ROUTE_BUSY = true;
+  try{
+    if(r === 'sample') openSample();
+    else if(r === 'main'){ if(!openLast()) goHome(); }
+    else goHome();
+  } finally { ROUTE_BUSY = false; }
+  routeSet(LEDGER ? (FILENAME === 'sample.beancount' ? 'sample' : 'main') : '', true);
+}
+loadText = (function(base){ return function(){
+  var out = base.apply(this, arguments);
+  if(LEDGER) routeSet(FILENAME === 'sample.beancount' ? 'sample' : 'main', routeNow() !== '');
+  return out;
+}; })(loadText);
+goHome = (function(base){ return function(){ var out = base.apply(this, arguments); routeSet('', false); return out; }; })(goHome);
+window.addEventListener('popstate', function(){ openRoute(routeNow()); window.scrollTo && window.scrollTo(0, 0); });
+openRoute(routeNow());
 </script>
 
 </body></html>
