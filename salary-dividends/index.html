@@ -283,7 +283,7 @@ input.main,select{font-size:18px;min-height:46px}
 details summary{min-height:40px}
 .answer{gap:4px;padding-top:0}
 .answer .take{font-size:clamp(20px,2.6vw,28px)}
-.cards{gap:14px;margin-top:16px}
+.cards{gap:14px;margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
 .card{padding:16px}
 .card h3{font-size:19px;margin-bottom:2px}
 .line{padding:5px 0;font-size:15px}
@@ -304,7 +304,7 @@ th,td{padding:6px 8px}
 .notes{margin-top:16px;gap:4px;font-size:13px}
 .hrow{justify-content:space-between}
 .hrow.top{flex-wrap:nowrap}
-@media(max-width:960px){ .cards{grid-template-columns:1fr} }
+@media(min-width:660px) and (max-width:1012px){.cards .card:nth-child(3){grid-column:1/-1}}
 @media(max-width:760px){
  .hrow{flex-wrap:wrap}
  .hrow.top{flex-wrap:nowrap;gap:12px}
