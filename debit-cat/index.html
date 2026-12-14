@@ -1297,6 +1297,29 @@ input[data-list]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://w
 .updelact{margin-top:8px}
 @media not all{ table.review td.ck{grid-column:1 / -1} }
 </style>
+<style>
+/* start page */
+.empty.start.st2{max-width:1100px;margin:0 auto;padding:40px 28px 56px}
+.st2 .st-hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.8fr);gap:28px;align-items:center;background:var(--surface);border:1px solid var(--rule);border-radius:20px;padding:38px 42px;box-shadow:0 1px 2px rgba(19,19,19,.04),0 14px 34px rgba(19,19,19,.07)}
+.st2 .st-kick{margin:0 0 10px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.st2 .st-hero h2{font-size:38px;line-height:1.15;margin:0 0 14px;max-width:22ch}
+.st2 .st-lead{font-size:17px;color:var(--ink-2);margin:0 0 22px}
+.st2 .st-where{font-size:13px;color:var(--ink-3);margin:16px 0 0}
+.st2 .st-art{position:relative;display:grid;place-items:center;min-height:220px}
+.st2 .st-sun{position:absolute;width:210px;height:210px;border-radius:50%;background:var(--accent-soft)}
+.st2 .st-art .catsvg{position:relative;width:150px;height:auto}
+.st2 .st-feats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:18px 0 0}
+.st2 .st-feat{background:var(--surface);border:1px solid var(--rule);border-radius:14px;padding:14px 16px;display:grid;gap:4px}
+.st2 .st-feat b{font-size:14px;color:var(--ink)}
+.st2 .st-feat span{font-size:12.5px;line-height:1.45;color:var(--ink-3)}
+.st2 .st-card{background:var(--surface);border:1px solid var(--rule);border-radius:16px;padding:20px 24px;margin-top:18px}
+.st2 .st-card .h3{margin:0 0 10px}
+.st2 .st-card .tablewrap{margin:0}
+.st2 .st-save .note{margin:0;padding:0;border:0;font-size:13px;line-height:1.7}
+.st2 .helpbtns{margin-top:22px}
+.st2 .madeby{margin-top:16px;max-width:none}
+@media (max-width:900px){.st2 .st-hero{grid-template-columns:1fr;padding:28px}.st2 .st-art{display:none}.st2 .st-feats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
 </head><body>
 
 <div class="masthead" id="masthead">
@@ -8889,22 +8912,33 @@ $('saveLedgerBtn').onclick = function(){ saveCompanyFile($('editNote')); };
 /* the start page: open, save or remove a company file */
 renderStart = function(){
   var books = savedBooks();
-  var html = '<div class="empty start">' + (CATS_ON ? '<div class="startcat">' + catSit('look') + '</div>' : '') + '<h2>Free accounting software for Canadian bookkeepers and business owners.</h2>' +
-    '<p>Made for corporations: banking with statement import and matching, reconciliation, sales and expenses, payroll with T4s, sales tax by province, and the reports. All of it is saved as one company file you keep.</p>' +
-    '<p class="muted small">It works in every province and territory except Quebec, which isn\'t supported yet.</p>' +
+  var feats = [['Banking','Statement import, matching and reconciliation'],['Sales and expenses','Customers, invoices, vendors and bills'],
+    ['Payroll','Pay runs, T4 slips and ROE working copies'],['Sales tax','GST/HST and provincial sales tax by province'],
+    ['Reports','Profit and loss, balance sheet, trial balance, general ledger']];
+  var html = '<div class="empty start st2">' +
+    '<section class="st-hero"><div class="st-copy">' +
+    '<p class="st-kick">Free · for Canadian corporations</p>' +
+    '<h2>Free accounting software for Canadian bookkeepers and business owners.</h2>' +
+    '<p class="st-lead">Everything a small corporation needs, saved as one company file you keep.</p>' +
     '<div class="row"><button class="btn btn-primary" data-form="newco">Start new books</button>' +
-    '<button class="btn" id="openBtn2">Open Company File</button><button class="btn" id="sampleBtn">Try sample company</button></div>';
+    '<button class="btn" id="openBtn2">Open Company File</button><button class="btn" id="sampleBtn">Try sample company</button></div>' +
+    '<p class="st-where">It works in every province and territory except Quebec, which isn\'t supported yet.</p></div>' +
+    (CATS_ON ? '<div class="st-art" aria-hidden="true"><div class="st-sun"></div>' + catSit('look') + '</div>' : '') +
+    '</section>' +
+    '<section class="st-feats">' + feats.map(function(x){ return '<div class="st-feat"><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join('') + '</section>';
   if(books.length){
-    html += '<h3 class="h3">Books kept in this browser</h3><div class="tablewrap"><table class="list"><tbody>' + books.map(function(b){
+    html += '<section class="st-card"><h3 class="h3">Books kept in this browser</h3><div class="tablewrap"><table class="list"><tbody>' + books.map(function(b){
       return '<tr><td><b>' + esc(b.title || String(b.name).replace(/\.(beancount|bean|txt|json)$/i, '')) + '</b></td><td class="muted small">Last changed ' +
         esc(new Date(b.at || 0).toLocaleString('en-CA')) + '<div class="small booknote" data-booknote="' + esc(b.name) + '" hidden></div></td><td class="r nowrap"><button class="btn btn-sm btn-primary" data-openbook="' + esc(b.name) + '">Open</button> ' +
         '<button class="btn btn-sm" data-savebook="' + esc(b.name) + '">Save</button> ' +
         '<button class="lnk" data-rmbook="' + esc(b.name) + '">Remove</button></td></tr>';
-    }).join('') + '</tbody></table></div>';
+    }).join('') + '</tbody></table></div></section>';
   }
-  html += '<p class="note">Save Company File when you finish working. Each save downloads one file named with the company, the date and the time, and it holds everything: the books, employees and their profiles, pay runs, settings, bank lines, reconciliations and statements. ' +
-    'To continue, choose Open Company File and pick the newest file, or drag it anywhere onto this page. ' +
-    'Books are also kept in this browser on this device as a backup, and are never uploaded.</p>' +
+  html += '<section class="st-card st-save"><h3 class="h3">How saving works</h3><p class="note">Save Company File when you finish working.<br>' +
+    'Each save downloads one file named with the company, the date and the time.<br>' +
+    'It holds everything: the books, employees and their profiles, pay runs, settings, bank lines, reconciliations and statements.<br>' +
+    'To continue, choose Open Company File and pick the newest file, or drag it anywhere onto this page.<br>' +
+    'Books are also kept in this browser on this device as a backup, and are never uploaded.</p></section>' +
     '<p class="madeby">' + catPeek('look') + '<span>Made by Mariia Irodiuk and Lilico Accounting Corporation</span></p></div>';
   return html;
 };
