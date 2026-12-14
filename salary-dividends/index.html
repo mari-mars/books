@@ -303,19 +303,18 @@ table{font-size:14px}
 th,td{padding:6px 8px}
 .notes{margin-top:16px;gap:4px;font-size:13px}
 .hrow{justify-content:space-between}
-.hrow.top{flex-wrap:nowrap}
+.hrow,.hrow.top{flex-wrap:nowrap}
 @media(min-width:660px) and (max-width:1012px){.cards .card:nth-child(3){grid-column:1/-1}}
 @media(max-width:760px){
- .hrow{flex-wrap:wrap}
- .hrow.top{flex-wrap:nowrap;gap:12px}
+ .hrow,.hrow.top{gap:12px}
  .decor,.decor svg{width:130px;height:75px}
+ .hdec,.hdec svg{width:120px;height:29px}
+ .srow{grid-template-columns:1fr;gap:6px}
+ .corner{display:none}
 }
 @media(max-width:480px){
  .decor,.decor svg{width:96px;height:56px}
- .hdec{display:none}
- .srow{grid-template-columns:1fr;gap:6px}
- .two{grid-template-columns:1fr 1fr}
- .corner{display:none}
+ .hdec,.hdec svg{width:84px;height:20px}
 }
 </style>
 </body>
