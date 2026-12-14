@@ -2,9 +2,9 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=1024,viewport-fit=cover">
-<title>Debit Cat</title>
+<title>Debit Cat Books</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 48 48%22%3E%3Crect width=%2248%22 height=%2248%22 rx=%2210%22 fill=%22#F6EEE1%22/%3E%3Cpath d=%22M33.5 42.5c8 .3 9.6-8.6 4.6-10.4%22 fill=%22none%22 stroke=%22#161414%22 stroke-width=%223.2%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M13.5 44c-1.6-11 2.6-18 10.5-18s12.1 7 10.5 18z%22 fill=%22#161414%22/%3E%3Cpath d=%22M15.6 15.5 15.2 5l7.6 6.6zM32.4 15.5 32.8 5l-7.6 6.6z%22 fill=%22#161414%22/%3E%3Ccircle cx=%2224%22 cy=%2218.5%22 r=%229.6%22 fill=%22#161414%22/%3E%3Cellipse cx=%2220.3%22 cy=%2218.3%22 rx=%221.9%22 ry=%222.5%22 fill=%22#F2C94C%22/%3E%3Cellipse cx=%2227.7%22 cy=%2218.3%22 rx=%221.9%22 ry=%222.5%22 fill=%22#F2C94C%22/%3E%3Cellipse cx=%2220.3%22 cy=%2218.4%22 rx=%22.55%22 ry=%221.9%22 fill=%22#161414%22/%3E%3Cellipse cx=%2227.7%22 cy=%2218.4%22 rx=%22.55%22 ry=%221.9%22 fill=%22#161414%22/%3E%3Cpath d=%22M22.9 22.2h2.2L24 23.5z%22 fill=%22#F3C0BD%22/%3E%3C/svg%3E">
-<meta name="claude:search" content="Debit Cat is simple bookkeeping for a small Canadian business: invoices and customer payments, expenses, bills and vendors, bank statement import and categorizing, reconciliation, GST/HST and provincial sales tax, and the profit and loss, balance sheet, trial balance and general ledger. Each company is saved as one company file on your computer and opened again in the app.">
+<meta name="claude:search" content="Debit Cat Books is simple bookkeeping for a small Canadian business: invoices and customer payments, expenses, bills and vendors, bank statement import and categorizing, reconciliation, GST/HST and provincial sales tax, and the profit and loss, balance sheet, trial balance and general ledger. Each company is saved as one company file on your computer and opened again in the app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400&family=Caveat:wght@500;600&display=swap">
@@ -1301,9 +1301,9 @@ input[data-list]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://w
 
 <div class="masthead" id="masthead">
   <div class="mast-top">
-    <div class="brand" id="brandHome" role="link" tabindex="0" title="Go to the start page" aria-label="Debit Cat, go to the start page">
+    <div class="brand" id="brandHome" role="link" tabindex="0" title="Go to the start page" aria-label="Debit Cat Books, go to the start page">
       <svg class="brandmark" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect width="48" height="48" rx="10" fill="#F6EEE1"/><path d="M33.5 42.5c8 .3 9.6-8.6 4.6-10.4" fill="none" stroke="#161414" stroke-width="3.2" stroke-linecap="round"/><path d="M13.5 44c-1.6-11 2.6-18 10.5-18s12.1 7 10.5 18z" fill="#161414"/><path d="M15.6 15.5 15.2 5l7.6 6.6zM32.4 15.5 32.8 5l-7.6 6.6z" fill="#161414"/><circle cx="24" cy="18.5" r="9.6" fill="#161414"/><ellipse cx="20.3" cy="18.3" rx="1.9" ry="2.5" fill="#F2C94C"/><ellipse cx="27.7" cy="18.3" rx="1.9" ry="2.5" fill="#F2C94C"/><ellipse cx="20.3" cy="18.4" rx=".55" ry="1.9" fill="#161414"/><ellipse cx="27.7" cy="18.4" rx=".55" ry="1.9" fill="#161414"/><path d="M22.9 22.2h2.2L24 23.5z" fill="#F3C0BD"/></svg>
-      <div class="brandtext"><h1>Debit Cat</h1>
+      <div class="brandtext"><h1>Debit Cat Books</h1>
       <span class="sub">Bookkeeping</span></div>
     </div>
     <div class="mast-right">
@@ -1560,7 +1560,7 @@ function parseLedger(text){
     if(/^(include|plugin|pushtag|poptag|pushmeta|popmeta)\s/.test(line)){
       if(/^include\s/.test(line))
         L.errors.push({ line:n, msg:'Included file not loaded', kind:'warn',
-          detail:'Debit Cat reads one file at a time, so figures exclude ' + line.replace(/^include\s+/,'') });
+          detail:'Debit Cat Books reads one file at a time, so figures exclude ' + line.replace(/^include\s+/,'') });
       continue;
     }
     var dm = DATE.exec(line);
@@ -3010,7 +3010,7 @@ function renderSalesTax(){
     NCOL = 2;
     return head +
       '<p class="allclear"><strong>No ' + esc(L.heading) + ' accounts in this ledger.</strong> ' +
-      'Debit Cat reads this report off liability accounts whose names carry ' +
+      'Debit Cat Books reads this report off liability accounts whose names carry ' +
       (t.kind === 'gst' ? 'GST, HST or Sales-Tax' : 'QST, PST or RST') +
       (t.kind === 'gst' ? '' : ', and off entries whose tax code puts a provincial rate inside the price') +
       '.</p>' +
@@ -3118,7 +3118,7 @@ function renderSalesTax(){
 }
 
 /* ---- the four provinces that run their own sales tax -----------------------
-   Return layouts, and which lines Debit Cat can fill. Sources: BC's own return
+   Return layouts, and which lines Debit Cat Books can fill. Sources: BC's own return
    guide (gov.bc.ca, boxes A-K); Saskatchewan's PST return instructions, from a
    file on an "inactivated" path, so its boxes are marked unconfirmed; Manitoba
    Bulletin RST 004 (June 2024), which names only line 1 and confirms there is no
@@ -3185,7 +3185,7 @@ function provinceLines(p, f){
       ['K', 'Total Amount Due',                               f.collected, 'G − J']
     ],
     note: 'Boxes E and F are PST you owe on things you bought without paying PST. That is not ' +
-          'the same as PST a supplier charged you, so Debit Cat leaves them for you.'
+          'the same as PST a supplier charged you, so Debit Cat Books leaves them for you.'
   };
   if(p.id === 'sk') return {
     rows: [
@@ -3241,7 +3241,7 @@ function renderProvincialTax(t){
   NCOL = 2;
   if(!t.provs.length)
     return head + '<p class="allclear"><strong>No provincial sales tax in this period.</strong> ' +
-      'Debit Cat reports British Columbia, Saskatchewan, Manitoba and Quebec from accounts named ' +
+      'Debit Cat Books reports British Columbia, Saskatchewan, Manitoba and Quebec from accounts named ' +
       'for the tax or the province, and from entries whose tax code carries a provincial rate.</p>' +
       '<p class="hint">Ontario and the Atlantic provinces are in the GST/HST view, and Alberta and ' +
       'the territories have no provincial sales tax.</p>';
@@ -3941,7 +3941,7 @@ window.addEventListener('drop', function(e){
 
 /* ============================================================ sample */
 var OLD_MIN = '', OLD_MAX = '', VIEW_ON = false;
-/* ============================================================ Debit Cat
+/* ============================================================ Debit Cat Books
    Bookkeeping on top of the ledger. Every form writes plain Beancount text into
    the same file the reports read, so a figure always opens to the lines behind
    it, Undo works, and the file can be downloaded and opened anywhere. */
@@ -5353,7 +5353,7 @@ function newBooks(name, prov, reg, date, bank){
     'Expenses:Meals-Entertainment','Expenses:Office-Supplies','Expenses:Professional-Fees','Expenses:Rent',
     'Expenses:Repairs-Maintenance','Expenses:Software-Subscriptions','Expenses:Telephone-Internet','Expenses:Travel',
     'Expenses:Utilities','Expenses:Vehicle','Expenses:Wages']);
-  var out = ['; Books for ' + name.replace(/[\r\n]+/g, ' ') + ', kept with Debit Cat.',
+  var out = ['; Books for ' + name.replace(/[\r\n]+/g, ' ') + ', kept with Debit Cat Books.',
     'option "title" ' + bq(name), 'option "operating_currency" "CAD"', 'option "province" ' + bq(prov),
     'option "gst_registered" ' + bq(reg), ''];
   accts.forEach(function(a){ out.push(date + ' open ' + a + ' CAD'); });
@@ -5684,7 +5684,7 @@ document.addEventListener('click', function(e){
 syncCats();
 
 var SAMPLE = [
-'; A demonstration company for Debit Cat: Vaskin & Daughters, a fictional bindery in Ontario.',
+'; A demonstration company for Debit Cat Books: Vaskin & Daughters, a fictional bindery in Ontario.',
 'option "title" "Vaskin & Daughters"',
 'option "operating_currency" "CAD"',
 'option "province" "ON"',
@@ -7025,7 +7025,7 @@ function t4SlipDoc(name, year){
     '<div class="t4x-othhd">Other information (see over) / Autres renseignements (voir au verso)</div><div class="t4x-oth">' +
       oth.map(function(o){ return '<div class="t4x-oc"><div class="t4x-cap">Box<span class="t4x-fr">Case</span></div><b>' + esc(o[0]) + '</b></div><div class="t4x-oa"><div class="t4x-cap">Amount<span class="t4x-fr">Montant</span></div>' + mv(o[1]) + '</div>'; }).join('') +
     '</div></div>' +
-    '<p class="docfoot">Working copy built from the pay runs in Debit Cat, laid out like CRA\'s T4 slip.\nFile the slip with CRA through Internet file transfer or the T4 web forms; this page is not the official form.</p>';
+    '<p class="docfoot">Working copy built from the pay runs in Debit Cat Books, laid out like CRA\'s T4 slip.\nFile the slip with CRA through Internet file transfer or the T4 web forms; this page is not the official form.</p>';
   showDoc('T4 slip: ' + name + ' (' + year + ')', html);
 }
 function t4SummaryDoc(year){
@@ -8009,7 +8009,7 @@ function newBooks2(name, prov, reg, date, banks, fye, rem){
     'Expenses:Repairs-Maintenance','Expenses:Software-Subscriptions','Expenses:Telephone-Internet','Expenses:Travel',
     'Expenses:Utilities','Expenses:Vehicle','Expenses:Wages']);
   if(rem) accts.push(PAY_ACCTS.er);
-  var out = ['; Books for ' + name.replace(/[\r\n]+/g, ' ') + ', kept with Debit Cat.',
+  var out = ['; Books for ' + name.replace(/[\r\n]+/g, ' ') + ', kept with Debit Cat Books.',
     'option "title" ' + bq(name), 'option "operating_currency" "CAD"', 'option "province" ' + bq(prov),
     'option "gst_registered" ' + bq(reg), 'option "entity" "corp"', 'option "fye" ' + bq(fye)];
   if(rem) out.push('option "payroll_remitter" ' + bq(rem));
@@ -8123,7 +8123,7 @@ render = (function(base){
 
 /* ================================================================ invoices, round 6
    Company and Bill to blocks, PO, due date, per-line sales tax, discount, notes, bank
-   details, Save as PDF, and the Debit Cat footer on every document. */
+   details, Save as PDF, and the Debit Cat Books footer on every document. */
 var INV_PROV = null;
 function lineTaxDefault(kind){
   if(kind === 'invoice'){
@@ -8377,7 +8377,7 @@ function invoiceModel(no){
   return { d: d, no: d.no, date: d.date, due: d.due, po: meta.po || '', from: from, bill: bill, items: items, sub: sub, disc: disc,
            taxes: taxes, total: d.amount, paid: d.paid, balance: d.balance, notes: notes, bank: splitLines(meta.bank || ''), logo: opt('co_logo') };
 }
-function brandFoot(){ return '<div class="brandfoot">' + catPeek('look') + '<span>Debit Cat</span></div>'; }
+function brandFoot(){ return '<div class="brandfoot">' + catPeek('look') + '<span>Debit Cat Books</span></div>'; }
 invoiceDoc = function(no){
   var M = invoiceModel(no); if(!M) return;
   var from = M.from.slice(), name = from.shift() || entityName();
@@ -8422,7 +8422,7 @@ function pdfCirc(cx, cy, r){
     .map(function(c){ return c.map(function(n){ return n.toFixed(2); }).join(' ') + ' c'; }).join(' ') + ' h ';
 }
 function pdfBrand(){
-  var name = 'Debit Cat', size = 7, tw = name.length * size * 0.52, s = 0.11, cwid = 120 * s;
+  var name = 'Debit Cat Books', size = 7, tw = name.length * size * 0.52, s = 0.11, cwid = 120 * s;
   var x0 = PG.w / 2 - (cwid + 4 + tw) / 2, y0 = 20;
   var P = function(x, y){ return (x0 + x * s).toFixed(2) + ' ' + (y0 + (84 - y) * s).toFixed(2); };
   var out = 'q 0.30 g ' + P(14, 84) + ' m ' + P(12, 52) + ' ' + P(22, 34) + ' ' + P(30, 30) + ' c ' + P(26, 4) + ' l ' + P(50, 22) + ' l ' +
@@ -8707,9 +8707,9 @@ document.addEventListener('click', function(e){
 });
 
 /* ---------------------------------------------------------------- the company file: the ledger plus everything kept beside it */
-var CF_START = '; ==== Debit Cat company file data. Keep this part: it holds your bank lines, import log, reconciliations and statements. ====',
-    CF_TAG = '; colbooks-data v1', CF_END = '; ==== end of Debit Cat company file data ====';
-/* files saved under the app's earlier name, Debit Cat, still open */
+var CF_START = '; ==== Debit Cat Books company file data. Keep this part: it holds your bank lines, import log, reconciliations and statements. ====',
+    CF_TAG = '; colbooks-data v1', CF_END = '; ==== end of Debit Cat Books company file data ====';
+/* files saved under the app's earlier name, Debit Cat Books, still open */
 function cfLegacy(t){ return typeof t !== 'string' ? t : t.split(CF_START_OLD).join(CF_START).split(CF_END_OLD).join(CF_END); }
 var CF_START_OLD = '; ==== Columnar\u0020Books company file data. Keep this part: it holds your bank lines, import log, reconciliations and statements. ====', CF_END_OLD = '; ==== end of Columnar\u0020Books company file data ====';
 function b64utf8(s){ return btoa(unescape(encodeURIComponent(s))); }
@@ -8756,12 +8756,12 @@ function appData(book, stmts, live){
       if(k && k.indexOf(pre) === 0){ try{ var c = JSON.parse(localStorage.getItem(k) || '{}'); if(c && Object.keys(c).length) rec[k.slice(pre.length)] = c; }catch(e){} }
     }
   }catch(e){}
-  return { v: 1, app: 'Debit Cat', book: book, saved: new Date().toISOString(),
+  return { v: 1, app: 'Debit Cat Books', book: book, saved: new Date().toISOString(),
     review: live ? REVIEW : storedJSON(REVIEW_KEY + book, []), uploads: live ? UPLOADS : storedJSON(UPLOADS_KEY + book, []), rec: rec,
     recState: live ? { acct: REC.acct || '', date: REC.date || '', bal: REC.bal || '' } : {},
     statements: stmts || {}, ui: { tab: TAB, bankAcct: BANK_ACCT, bankView: BANK_VIEW, taxview: TAXVIEW, navHidden: NAV_HIDDEN } };
 }
-var CF_FORMAT = 'Debit Cat company file', CF_FORMAT_OLD = 'Columnar\u0020Books company file';
+var CF_FORMAT = 'Debit Cat Books company file', CF_FORMAT_OLD = 'Columnar\u0020Books company file';
 function undoPack(){
   var h = HISTORY.slice(-25), n = h.reduce(function(a, x){ return a + (x.n || 0); }, 0);
   return { history: h, changes: n ? CHANGES.slice(-n) : [], savedAt: SAVED_AT };
@@ -8771,7 +8771,7 @@ function companyFileJSON(ledgerText, book, stmts, live, title){
   d.periods = PERIODS; d.sort = TSORT; d.prefs = storedJSON('columnarbooks.prefs', {});
   if(live) d.undo = undoPack();
   return JSON.stringify({ format: CF_FORMAT, version: 2, company: title || '', saved: d.saved, book: book,
-    note: 'Open this file in Debit Cat with Open Company File. It holds the whole company: books, employees, pay runs, settings and everything else.',
+    note: 'Open this file in Debit Cat Books with Open Company File. It holds the whole company: books, employees, pay runs, settings and everything else.',
     ledger: ledgerText.split(/\r?\n/), data: d }, null, 1);
 }
 function isCompanyJSON(text){ return typeof text === 'string' && /^\s*\{/.test(text) && (text.indexOf(CF_FORMAT) >= 0 || text.indexOf(CF_FORMAT_OLD) >= 0); }
@@ -8924,9 +8924,9 @@ var SUPPORT_LINKS = {
 function problemMailto(){
   var page = (LEDGER ? (document.querySelector('#tabs [aria-selected="true"], #tabs .on') || {}).textContent || TAB : 'Start page');
   var body = 'What happened:\n\n\nSteps to get there:\n1.\n2.\n3.\n\nWhat you expected instead:\n\n\n' +
-    'App: Debit Cat, build ' + APP_BUILD + '\nPage: ' + String(page).trim() + '\nBrowser: ' + navigator.userAgent + '\n\n' +
+    'App: Debit Cat Books, build ' + APP_BUILD + '\nPage: ' + String(page).trim() + '\nBrowser: ' + navigator.userAgent + '\n\n' +
     '(Please leave out passwords and client details. Screenshots help.)';
-  return 'mailto:contact@lilico.ca?subject=' + encodeURIComponent('Debit Cat: problem report') + '&body=' + encodeURIComponent(body);
+  return 'mailto:contact@lilico.ca?subject=' + encodeURIComponent('Debit Cat Books: problem report') + '&body=' + encodeURIComponent(body);
 }
 function helpButtons(){
   return '<div class="helpbtns"><a class="btn btn-sm" data-problem href="' + esc(problemMailto()) + '" target="_blank" rel="noopener">I found a problem</a>' +
@@ -8941,7 +8941,7 @@ function openSupport(){
   closeSupport();
   var el = document.createElement('div'); el.id = 'supportPanel'; el.className = 'suppanel'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Support the project');
   el.innerHTML = '<div class="supcard">' + popDeco() +
-    '<h3>Support the project</h3><p class="small">Debit Cat is free. If it helps you, here are two ways to help it grow.</p>' +
+    '<h3>Support the project</h3><p class="small">Debit Cat Books is free. If it helps you, here are two ways to help it grow.</p>' +
     supportLink(SUPPORT_LINKS.review, 'Leave a review on Google Maps', 'A few words about Lilico help other bookkeepers find it.') +
     supportLink(SUPPORT_LINKS.donate, 'Donate $10 CAD', 'A one-time gift that helps keep the project going.') +
     '<p class="r"><button type="button" class="btn btn-sm" data-supclose>Close</button></p></div>';
@@ -10467,7 +10467,7 @@ function roeDoc(name, ppeWant){
     '<table class="doctable roetable"><thead><tr><th>Pay period</th><th>Period ending</th><th class="r">Insurable earnings</th><th class="r">Insurable hours</th></tr></thead><tbody>' +
     (per.slice(0, cnt[0]).map(function(p, i){ return '<tr><td>' + (i + 1) + '</td><td>' + esc(p.end) + '</td><td class="r num">' + dol(p.earn) + '</td><td class="r num">' + (Math.round(p.hours * 100) / 100) + '</td></tr>'; }).join('') ||
       '<tr><td colspan="4" class="muted">No pay periods.</td></tr>') + '</tbody></table></div>' +
-    '<p class="docfoot">Working copy built from the pay runs in Debit Cat. Enter it in ROE Web; this page is not the official ROE. Pay period 1 is the final pay period. ' +
+    '<p class="docfoot">Working copy built from the pay runs in Debit Cat Books. Enter it in ROE Web; this page is not the official ROE. Pay period 1 is the final pay period. ' +
     'Electronic ROEs list up to ' + cnt[0] + ' pay periods for a ' + esc((PAY_PERIOD_TYPE[e.freq] || '').toLowerCase()) + ' pay.</p>';
   showDoc('ROE: ' + name, html);
 }
