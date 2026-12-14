@@ -224,13 +224,13 @@ $('key').innerHTML=[['Corporation pays: corporate tax, employer CPP/QPP',COL.cor
 
 let R=null;
 function draw(){
-  if(!R)return;const svg=$('chart'),w=svg.clientWidth||600,h=260,m={l:76,r:14,t:14,b:36};
+  if(!R)return;const svg=$('chart'),w=svg.clientWidth||600,h=210,m={l:76,r:14,t:14,b:36};
   const g=R.grid,x1=g[g.length-1].s||1,ys=g.map(r=>r.cash),y0=Math.min(...ys),y1=Math.max(...ys),pad=(y1-y0)*.15||1000;
   const X=v=>m.l+v/x1*(w-m.l-m.r),Y=v=>h-m.b-(v-(y0-pad))/((y1-y0)+2*pad)*(h-m.t-m.b);
   const ink=getComputedStyle(document.body).color;
   const d=g.map((r,i)=>(i?'L':'M')+X(r.s).toFixed(1)+' '+Y(r.cash).toFixed(1)).join('');
   svg.innerHTML=[y0-pad/2,(y0+y1)/2,y1+pad/2].map(t=>`<line x1="${m.l}" x2="${w-m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/><text x="${m.l-8}" y="${Y(t)+4}" fill="var(--soft)" font-size="13" text-anchor="end">${fmt(t)}</text>`).join('')
-   +[0,x1/2,x1].map((t,i)=>`<text x="${X(t)}" y="${h-12}" fill="var(--soft)" font-size="13" text-anchor="${['start','middle','end'][i]}">${fmt(t)} salary</text>`).join('')
+   +(w<500?[0,x1]:[0,x1/2,x1]).map((t,i,A)=>`<text x="${X(t)}" y="${h-12}" fill="var(--soft)" font-size="13" text-anchor="${(A.length===2?['start','end']:['start','middle','end'])[i]}">${fmt(t)} salary</text>`).join('')
    +`<path d="${d}" fill="none" stroke="${ink}" stroke-width="3"/>`
    +`<circle cx="${X(R.mix.s)}" cy="${Y(R.mix.cash)}" r="9" fill="#d7261e" stroke="var(--bg)" stroke-width="3"/>`;
 }
@@ -263,10 +263,55 @@ function update(){
   draw();
 }
 try{const s=JSON.parse(localStorage.getItem('ccpc-calc-2')||'null');if(s){if(s.prov)$('prov').value=s.prov;if(s.year)$('year').value=s.year;if(s.amt)$('amt').value=Number(s.amt).toLocaleString('en-CA');for(const k of ['s0','d0','oi'])if(s[k])$(k).value=Number(s[k]).toLocaleString('en-CA');if(s.s0||s.d0||s.oi)$('more').open=true}}catch(e){}
-const fit=()=>{document.body.style.zoom=Math.min(1,innerWidth/1100)};fit();addEventListener('resize',fit);
 $('f').addEventListener('input',update);$('f').addEventListener('change',update);$('f').addEventListener('submit',e=>e.preventDefault());
 update();
 }
 </script>
+<style>
+/* compact layout, sized like Self-Employed Books */
+.band{padding:26px 0}
+.wrap{width:auto;max-width:1180px;padding:0 max(4vw,14px)}
+h1{font-size:clamp(28px,4vw,40px)}
+h2{font-size:24px}
+.brush{width:130px;height:9px;margin-top:6px}
+.decor,.decor svg{width:170px;height:98px}
+.hdec,.hdec svg{width:150px;height:36px}
+.hero{gap:16px;margin-top:14px}
+form{padding:16px;gap:10px;box-shadow:4px 4px 0 var(--ink)}
+input,select{min-height:42px;padding:6px 10px}
+input.main,select{font-size:18px;min-height:46px}
+details summary{min-height:40px}
+.answer{gap:4px;padding-top:0}
+.answer .take{font-size:clamp(20px,2.6vw,28px)}
+.cards{gap:14px;margin-top:16px}
+.card{padding:16px}
+.card h3{font-size:19px;margin-bottom:2px}
+.line{padding:5px 0;font-size:15px}
+.line.tot span,.line.tot b{font-size:16px}
+.cash{margin-top:8px}
+.cash b{font-size:28px}
+.split{gap:14px;margin-top:14px}
+.srow{grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:12px}
+.srow h3{font-size:16px}
+.bar{height:24px}
+.key{margin-top:12px;font-size:13px}
+.sub{font-size:13px}
+.chartbox{margin-top:12px;padding:10px}
+#chart{height:210px}
+.scroll{margin-top:12px}
+table{font-size:14px}
+th,td{padding:6px 8px}
+.notes{margin-top:16px;gap:4px;font-size:13px}
+.hrow{justify-content:space-between}
+@media(max-width:760px){
+ .hrow,.hrow.top{flex-wrap:wrap}
+ .decor,.decor svg{width:130px;height:75px}
+ .hdec{display:none}
+ .cards{grid-template-columns:1fr}
+ .srow{grid-template-columns:1fr;gap:6px}
+ .two{grid-template-columns:1fr 1fr}
+ .corner{display:none}
+}
+</style>
 </body>
 </html>
