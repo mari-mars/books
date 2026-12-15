@@ -2523,7 +2523,7 @@ document.addEventListener('click', function(e){
   if(!t) return;
   if(t.id === 'openBtn2') $('fileInput').click();
   if(t.id === 'sampleBtn'){
-    var ex = savedBooks().filter(function(b){ return b.name === 'sample.beancount'; })[0];
+    var ex = savedBooks().filter(function(b){ return b.name === 'sample.beancount' && String(b.text).split('\n')[0] === SAMPLE.split('\n')[0]; })[0];
     if(ex) loadText(ex.text, ex.name, ex.text.length); else loadText(SAMPLE, 'sample.beancount', SAMPLE.length);
   }
 });
@@ -4091,6 +4091,7 @@ function parseMoney(s){
 function money(m){ return fmt(m); }
 function ccy(){ return (LEDGER && LEDGER.primary) || 'CAD'; }
 function nice(a){
+  if(FIXED_ACCTS[a]) return FIXED_ACCTS[a].name;
   var nm = LEDGER && LEDGER.opens && LEDGER.opens[a] && LEDGER.opens[a].meta && LEDGER.opens[a].meta.name;
   if(nm) return nm;
   var s = String(a).split(':');
@@ -4126,12 +4127,47 @@ var COA_GROUPS = [
   ['ltl','Long-term liabilities','Liabilities',2500,2999],
   ['eq','Equity','Equity',3000,3999],
   ['rev','Revenue','Income',4000,4999],
-  ['cogs','Cost of goods sold','Expenses',5000,5999],
-  ['opex','Operating expenses','Expenses',6000,9999]];
+  ['cogs','Cost of goods sold','Expenses',5000,5499],
+  ['opex','Operating expenses','Expenses',5500,5999]];
 var COA_BY = {}; COA_GROUPS.forEach(function(g, i){ COA_BY[g[0]] = g; g.i = i; });
 var EQ_NO = { 'Equity:Common-Shares':3000, 'Equity:Share-Capital':3000, 'Equity:Retained-Earnings':3100, 'Equity:Dividends':3200,
   'Equity:Owner-Investment':3300, 'Equity:Owner-Drawings':3400, 'Equity:Opening-Balance-Equity':3900 };
-function acctMeta(a){ return (LEDGER && LEDGER.opens && LEDGER.opens[a] && LEDGER.opens[a].meta) || {}; }
+/* the fixed payroll chart: same numbers and names in every company, and it can't be edited */
+var FIXED_ACCTS = {
+  'Liabilities:Payroll': { number: 2300, name: 'Payroll liabilities', locked: 'true', group: 'cl' },
+  'Liabilities:Payroll:CPP': { number: 2310, name: 'CPP payable', locked: 'true' },
+  'Liabilities:Payroll:CPP:Employee': { number: 2311, name: 'CPP - employee' },
+  'Liabilities:Payroll:CPP:Employer': { number: 2312, name: 'CPP - employer' },
+  'Liabilities:Payroll:EI': { number: 2320, name: 'EI payable', locked: 'true' },
+  'Liabilities:Payroll:EI:Employee': { number: 2321, name: 'EI - employee' },
+  'Liabilities:Payroll:EI:Employer': { number: 2322, name: 'EI - employer' },
+  'Liabilities:Payroll:Income-Tax': { number: 2330, name: 'Income tax withheld' },
+  'Liabilities:Payroll:WCB': { number: 2340, name: 'Workers\' compensation payable' },
+  'Liabilities:Payroll:RPP': { number: 2350, name: 'RPP contributions payable' },
+  'Liabilities:Payroll:Group-RRSP': { number: 2355, name: 'Group RRSP payable' },
+  'Liabilities:Payroll:Union-Dues': { number: 2360, name: 'Union dues payable' },
+  'Liabilities:Payroll:Health-Insurance': { number: 2365, name: 'Health insurance payable' },
+  'Liabilities:Payroll:Garnishments': { number: 2370, name: 'Garnishments payable' },
+  'Liabilities:Payroll:Donations': { number: 2375, name: 'Donations payable' },
+  'Liabilities:Payroll:Other-Deductions': { number: 2380, name: 'Other payroll deductions' },
+  'Expenses:Payroll': { number: 5600, name: 'Payroll expenses', locked: 'true', group: 'opex' },
+  'Expenses:Payroll:Wages': { number: 5610, name: 'Wages and salaries' },
+  'Expenses:Payroll:Employer-CPP': { number: 5620, name: 'Employer CPP' },
+  'Expenses:Payroll:Employer-EI': { number: 5630, name: 'Employer EI' },
+  'Expenses:Payroll:WCB': { number: 5640, name: 'Workers\' compensation' },
+  'Expenses:Payroll:Employer-RPP': { number: 5650, name: 'Employer RPP' },
+  'Expenses:Payroll:Employer-Group-RRSP': { number: 5660, name: 'Employer group RRSP' }
+};
+var FIXED_NOS = {}; Object.keys(FIXED_ACCTS).forEach(function(a){ FIXED_NOS[FIXED_ACCTS[a].number] = a; });
+function isFixed(a){ return !!FIXED_ACCTS[a]; }
+function rootDigit(a){ return { Assets: 1, Liabilities: 2, Equity: 3, Income: 4, Expenses: 5 }[String(a).split(':')[0]] || 0; }
+function noFits(a, n){ return n >= 1000 && n <= 9999 && Math.floor(n / 1000) === rootDigit(a); }
+function acctMeta(a){
+  var m = (LEDGER && LEDGER.opens && LEDGER.opens[a] && LEDGER.opens[a].meta) || {}, fx = FIXED_ACCTS[a];
+  if(!fx) return m;
+  var o = {}; Object.keys(m).forEach(function(k){ o[k] = m[k]; }); Object.keys(fx).forEach(function(k){ o[k] = String(fx[k]); });
+  return o;
+}
 function isLocked(a){ return acctMeta(a).locked === 'true'; }
 function isInactive(a){ return acctMeta(a).active === 'false'; }
 function groupByRule(a){
@@ -4174,7 +4210,9 @@ function coaRank(a, m){
 }
 function numberAccounts(list, metaOf){
   var map = {}, used = {}, set = {};
-  list.forEach(function(a){ set[a] = 1; var n = parseInt((metaOf(a) || {}).number, 10); if(n > 0 && !used[n]){ map[a] = n; used[n] = 1; } });
+  Object.keys(FIXED_NOS).forEach(function(n){ used[n] = 1; });
+  list.forEach(function(a){ if(FIXED_ACCTS[a]){ map[a] = FIXED_ACCTS[a].number; set[a] = 1; } });
+  list.forEach(function(a){ set[a] = 1; if(map[a]) return; var n = parseInt((metaOf(a) || {}).number, 10); if(n > 0 && !used[n] && noFits(a, n)){ map[a] = n; used[n] = 1; } });
   list.forEach(function(a){ var f = EQ_NO[a]; if(!map[a] && f && !used[f]){ map[a] = f; used[f] = 1; } });
   var role = { net: 0, cost: 1, ad: 2 };
   var rest = list.filter(function(a){ return !map[a]; }).sort(function(a, b){
@@ -4199,7 +4237,7 @@ function acctNos(){
   return NO_CACHE.map;
 }
 function acctNo(a){ return acctNos()[a] || ''; }
-function usedNos(){ var u = {}, m = acctNos(); Object.keys(m).forEach(function(a){ u[m[a]] = a; }); return u; }
+function usedNos(){ var u = {}, m = acctNos(); Object.keys(FIXED_NOS).forEach(function(n){ u[n] = FIXED_NOS[n]; }); Object.keys(m).forEach(function(a){ u[m[a]] = a; }); return u; }
 function acctLabel(a){ var n = acctNo(a); return (n ? n + ' ' : '') + nice(a); }
 function coaCmp(a, b){
   var ga = COA_BY[acctGroup(a)].i, gb = COA_BY[acctGroup(b)].i;
@@ -4372,6 +4410,7 @@ function metaLines(m){
 function ensureOpen(lines, accts, date, meta){
   var have = {};
   lines.forEach(function(l){ var m = /^\d{4}-\d{2}-\d{2}\s+open\s+(\S+)/.exec(l); if(m) have[m[1]] = 1; });
+  accts = accts.slice(); accts.slice().forEach(function(a){ var sp = String(a || '').split(':'); while(sp.length > 2){ sp.pop(); var up = sp.join(':'); if(FIXED_ACCTS[up] && accts.indexOf(up) < 0) accts.unshift(up); } });
   var fresh = accts.filter(function(a, i){ return a && !have[a] && accts.indexOf(a) === i; });
   if(!fresh.length) return [];
   meta = meta || {};
@@ -4715,6 +4754,15 @@ function newAcctPath(g, sl){
   return { bank: 'Assets:Bank:', card: 'Liabilities:Credit-Card:', ca: 'Assets:', lta: 'Assets:Fixed-Assets:', cl: 'Liabilities:', ltl: 'Liabilities:',
     eq: 'Equity:', rev: 'Income:', cogs: 'Expenses:', opex: 'Expenses:' }[g] + sl;
 }
+function leadOf(g){ return g === 'bank' || g === 'ca' || g === 'lta' ? 1 : g === 'card' || g === 'cl' || g === 'ltl' ? 2 : g === 'eq' ? 3 : g === 'rev' ? 4 : g === 'cogs' || g === 'opex' ? 5 : rootDigit(g); }
+function leadNote(g){ var d = leadOf(g); return ({ 1: 'Asset', 2: 'Liability', 3: 'Equity', 4: 'Revenue', 5: 'Expense' })[d] + ' account numbers start with ' + d + '.'; }
+/* the first digit of an account number can't be changed */
+document.addEventListener('input', function(e){
+  var t = e.target; if(!t || t.name !== 'number' || !t.dataset || !t.dataset.lead) return;
+  var d = t.dataset.lead, v = String(t.value).replace(/\D/g, '');
+  if(v.charAt(0) !== d) v = d + v.replace(new RegExp('^' + d), '');
+  t.value = v.slice(0, 4);
+});
 function suggestNo(g, dep){
   var u = usedNos(), gid = g === 'bank' ? 'ca' : g === 'card' ? 'cl' : g;
   return firstFreeNo(u, gid, g === 'lta' && dep !== false ? 3 : 1);
@@ -5321,16 +5369,17 @@ var FORMS = {
   account: { title: 'New account', body: function(arg){
     var g = NEWACCT_GROUPS.some(function(x){ return x[0] === arg; }) ? arg : 'opex';
     return '<div class="fgrid">' + field('Group', '<select class="in" name="grp" data-acctgrp>' + NEWACCT_GROUPS.map(function(x){ return '<option value="' + x[0] + '"' + (x[0] === g ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select>') +
-      field('Account number', input('number', suggestNo(g), ' inputmode="numeric"')) +
+      field('Account number', input('number', suggestNo(g), ' inputmode="numeric" maxlength="4" data-lead="' + leadOf(g) + '"') + '<span class="muted small" data-leadnote>' + leadNote(g) + '</span>') +
       field('Name', input('name', '', ' required placeholder="Office supplies"'), 'span2') + '</div>' + subControls(g, '', '') + '<div class="fgrid">' +
       field('Opening balance (optional)', input('open', '', ' inputmode="decimal" placeholder="0.00"')) + field('As of', input('date', LEDGER.minDate || today(), ' type="date"')) + '</div>' +
-      '<div id="ltaWrap"' + (g === 'lta' ? '' : ' hidden') + '><label class="chk"><input type="checkbox" name="dep" checked> Depreciable: add Original cost and A.D. under a locked net account</label>' +
+      '<div id="ltaWrap"' + (g === 'lta' ? '' : ' hidden') + '><input type="checkbox" name="dep" checked hidden><p class="muted small">A long-term asset is always set up as three accounts: a locked net account, with Original cost and A.D. under it, numbered one after another.</p>' +
       '<div class="fgrid">' + field('Accumulated depreciation to date (optional)', input('openad', '', ' inputmode="decimal" placeholder="0.00"')) + '</div></div>' +
       '<p class="muted small" data-acctprev>' + esc(acctPreview(g, '', true)) + '</p>';
   }, save: function(f, v){
     var g = v.grp, name = (v.name || '').trim(), sl = slug(name); if(!sl) return 'Enter a name.';
     var n = parseInt(v.number, 10); if(!(n > 0)) return 'Enter an account number.';
-    var used = usedNos(), dep = g === 'lta' && f.elements.dep && f.elements.dep.checked;
+    if(!noFits(newAcctPath(g, 'X'), n)) return leadNote(g) + ' Use four digits, like ' + leadOf(g) + '000.';
+    var used = usedNos(), dep = g === 'lta';
     var full = newAcctPath(g, sl), par = '';
     if(f.elements.sub && f.elements.sub.checked){
       par = v.parent || '';
@@ -5372,8 +5421,10 @@ var FORMS = {
   }},
   acctedit: { title: 'Edit account', body: function(a){
     var m = acctMeta(a), r = a.split(':')[0], opts = COA_GROUPS.filter(function(g){ return g[2] === r; }), cur = acctGroup(a);
+    if(isFixed(a)) return '<input type="hidden" name="acct" value="' + esc(a) + '"><div class="kv"><span>Account</span><b>' + esc(acctNo(a) + ' ' + nice(a)) + '</b></div>' +
+      '<p class="muted small">This account is part of the fixed payroll chart. Its number, name and place stay the same in every company, so pay runs and remittances always land in the same spot.</p>';
     return '<input type="hidden" name="acct" value="' + esc(a) + '"><div class="fgrid">' +
-      field('Account number', input('number', acctNo(a), ' inputmode="numeric"')) +
+      field('Account number', input('number', acctNo(a), ' inputmode="numeric" maxlength="4" data-lead="' + rootDigit(a) + '"' + (m.role ? ' readonly' : '')) + '<span class="muted small">' + (m.role ? 'Long-term asset numbers are fixed.' : leadNote(a)) + '</span>') +
       field('Name', input('name', nice(a), ''), 'span2') +
       (opts.length > 1 && !m.role ? field('Group', '<select class="in" name="group">' + opts.map(function(g){ return '<option value="' + g[0] + '"' + (g[0] === cur ? ' selected' : '') + '>' + esc(g[1]) + '</option>'; }).join('') + '</select>') : '') +
       '</div>' + (!m.role && !isLocked(a) && !isBank(a) ? subControls(editGid(a), a, curParent(a)) : '') +
@@ -5382,7 +5433,10 @@ var FORMS = {
       '<input type="hidden" name="balok" value="">' +
       '<p class="muted small mono">' + esc(a) + '</p>' + (isLocked(a) ? '<p class="muted small">This account is locked: its balance is the total of its sub-accounts.</p>' : '');
   }, save: function(f, v){
+    if(isFixed(v.acct)) return 'Payroll accounts are fixed and can\'t be changed.';
     var a = v.acct, n = parseInt(v.number, 10); if(!(n > 0)) return 'Enter an account number.';
+    if(!noFits(a, n)) return leadNote(a) + ' Use four digits.';
+    if(acctMeta(a).role && n !== +acctNo(a)) return 'Long-term asset numbers are fixed.';
     var wantOff = !(f.elements.active && f.elements.active.checked), why = '';
     if(wantOff && !isInactive(a)){ why = deactivateBlock(a); if(why) return why; }
     if(!wantOff && isInactive(a)){ var up = curParent(a); if(up && isInactive(up)) return 'Make ' + nice(up) + ' active first.'; }
@@ -5460,7 +5514,7 @@ function newBooks(name, prov, reg, date, bank){
     'Expenses:Cost-of-Sales','Expenses:Advertising','Expenses:Bank-Charges','Expenses:Insurance','Expenses:Interest',
     'Expenses:Meals-Entertainment','Expenses:Office-Supplies','Expenses:Professional-Fees','Expenses:Rent',
     'Expenses:Repairs-Maintenance','Expenses:Software-Subscriptions','Expenses:Telephone-Internet','Expenses:Travel',
-    'Expenses:Utilities','Expenses:Vehicle','Expenses:Wages']);
+    'Expenses:Utilities','Expenses:Vehicle']).concat(Object.keys(FIXED_ACCTS));
   var out = ['; Books for ' + name.replace(/[\r\n]+/g, ' ') + ', kept with Debit Cat Books.',
     'option "title" ' + bq(name), 'option "operating_currency" "CAD"', 'option "province" ' + bq(prov),
     'option "gst_registered" ' + bq(reg), ''];
@@ -5929,7 +5983,7 @@ document.addEventListener('click', function(e){
 syncCats();
 
 var SAMPLE = [
-'; A demonstration company for Debit Cat Books: Vaskin & Daughters, a fictional bindery in Ontario.',
+'; A demonstration company for Debit Cat Books: Vaskin & Daughters, a fictional bindery in Ontario, with two employees on payroll.',
 'option "title" "Vaskin & Daughters"',
 'option "operating_currency" "CAD"',
 'option "province" "ON"',
@@ -5977,6 +6031,41 @@ var SAMPLE = [
 '2026-09-01 open Expenses:Meals-Entertainment CAD',
 '2026-09-01 open Expenses:Software-Subscriptions CAD',
 '2026-09-01 open Expenses:Office-Supplies CAD',
+'2026-09-01 open Liabilities:Payroll:EI CAD',
+'  number: "2030"',
+'2026-09-01 open Liabilities:Payroll CAD',
+'  number: "2040"',
+'2026-09-01 open Liabilities:Payroll:CPP CAD',
+'  number: "2041"',
+'2026-09-01 open Expenses:Payroll CAD',
+'  number: "5560"',
+'2026-09-01 open Expenses:Payroll:Wages CAD',
+'  number: "5561"',
+'2026-09-01 open Expenses:Payroll:Employer-CPP CAD',
+'  number: "5562"',
+'2026-09-01 open Expenses:Payroll:Employer-EI CAD',
+'  number: "5563"',
+'2026-09-01 open Liabilities:Payroll:CPP:Employee CAD',
+'  number: "2042"',
+'2026-09-01 open Liabilities:Payroll:CPP:Employer CAD',
+'  number: "2043"',
+'2026-09-01 open Liabilities:Payroll:EI:Employee CAD',
+'  number: "2031"',
+'2026-09-01 open Liabilities:Payroll:EI:Employer CAD',
+'  number: "2032"',
+'2026-09-01 open Liabilities:Payroll:Income-Tax CAD',
+'  number: "2044"',
+'2026-09-01 open Liabilities:Payroll:WCB CAD',
+'2026-09-01 open Liabilities:Payroll:RPP CAD',
+'2026-09-01 open Liabilities:Payroll:Group-RRSP CAD',
+'2026-09-01 open Liabilities:Payroll:Union-Dues CAD',
+'2026-09-01 open Liabilities:Payroll:Health-Insurance CAD',
+'2026-09-01 open Liabilities:Payroll:Garnishments CAD',
+'2026-09-01 open Liabilities:Payroll:Donations CAD',
+'2026-09-01 open Liabilities:Payroll:Other-Deductions CAD',
+'2026-09-01 open Expenses:Payroll:WCB CAD',
+'2026-09-01 open Expenses:Payroll:Employer-RPP CAD',
+'2026-09-01 open Expenses:Payroll:Employer-Group-RRSP CAD',
 '',
 '2026-09-01 custom "customer" "Fenwick Archive" "accounts@fenwick.example" ""',
 '2026-09-01 custom "customer" "Rue & Aster Press" "" ""',
@@ -5990,6 +6079,10 @@ var SAMPLE = [
 '  Assets:Bank:Savings                        5000.00 CAD',
 '  Equity:Retained-Earnings                 -13400.00 CAD',
 '',
+'2026-09-01 custom "employee" "Olena Vaskin" "start=2026-09-01|prov=ON|hprov=ON|freq=26|type=salary|lang=E|td1fc=1|td1pc=1|vacpol=accrue|vacrate=4|dental=1|first=Olena|last=Vaskin|addr=14 Binder Lane|city=Toronto|postal=M5V 2T6|email=olena@vaskin.example|sin=046454286|occ=Bookbinder|wacct=Expenses:Payroll:Wages|hpd=8|dpw=5|rate=52000|salamt=52000|salper=year|hours=80"',
+'',
+'2026-09-01 custom "employee" "Marco Duarte" "start=2026-09-01|prov=ON|hprov=ON|freq=26|type=hourly|lang=E|td1fc=1|td1pc=1|vacpol=accrue|vacrate=4|dental=1|first=Marco|last=Duarte|addr=88 Queen St E|city=Toronto|postal=M5C 1S1|email=marco@vaskin.example|sin=193456787|occ=Shop assistant|wacct=Expenses:Payroll:Wages|hpd=7.5|dpw=4|rate=21.5|hours=60"',
+'',
 '2026-09-08 * "Fenwick Archive" "Invoice INV-1041" #invoice',
 '  invoice: "INV-1041"',
 '  customer: "Fenwick Archive"',
@@ -5999,12 +6092,142 @@ var SAMPLE = [
 '  Income:Restoration                        -2000.00 CAD  ; Rebinding, four folios',
 '  Liabilities:GST-HST-Payable                -260.00 CAD',
 '',
+'2026-09-11 * "Olena Vaskin" "Pay for 2026-08-29 to 2026-09-11" #payroll',
+'  employee: "Olena Vaskin"',
+'  pay-period: "2026-08-29 to 2026-09-11"',
+'  province: "ON"',
+'  frequency: "26"',
+'  gross: "2000.00"',
+'  vacation: "0.00"',
+'  cpp: "110.99"',
+'  cpp2: "0.00"',
+'  ei: "32.60"',
+'  fed-tax: "163.23"',
+'  prov-tax: "91.60"',
+'  er-cpp: "110.99"',
+'  er-cpp2: "0.00"',
+'  er-ei: "45.64"',
+'  net: "1601.58"',
+'  cpp-earnings: "2000.00"',
+'  ei-earnings: "2000.00"',
+'  rates: "CRA 2026 (T4127 123rd edition)"',
+'  td1-fed: "1"',
+'  td1-prov: "1"',
+'  vac-accrued: "80.00"',
+'  Expenses:Payroll:Wages                 2000.00 CAD',
+'  Expenses:Payroll:Employer-CPP           110.99 CAD',
+'  Expenses:Payroll:Employer-EI             45.64 CAD',
+'  Liabilities:Payroll:CPP:Employee       -110.99 CAD',
+'  Liabilities:Payroll:CPP:Employer       -110.99 CAD',
+'  Liabilities:Payroll:EI:Employee         -32.60 CAD',
+'  Liabilities:Payroll:EI:Employer         -45.64 CAD',
+'  Liabilities:Payroll:Income-Tax         -254.83 CAD',
+'  Assets:Bank:Chequing                  -1601.58 CAD',
+'',
+'2026-09-11 * "Marco Duarte" "Pay for 2026-08-29 to 2026-09-11" #payroll',
+'  employee: "Marco Duarte"',
+'  pay-period: "2026-08-29 to 2026-09-11"',
+'  province: "ON"',
+'  frequency: "26"',
+'  gross: "1290.00"',
+'  vacation: "0.00"',
+'  hours: "60"',
+'  cpp: "68.75"',
+'  cpp2: "0.00"',
+'  ei: "21.03"',
+'  fed-tax: "71.36"',
+'  prov-tax: "46.92"',
+'  er-cpp: "68.75"',
+'  er-cpp2: "0.00"',
+'  er-ei: "29.44"',
+'  net: "1081.94"',
+'  cpp-earnings: "1290.00"',
+'  ei-earnings: "1290.00"',
+'  rates: "CRA 2026 (T4127 123rd edition)"',
+'  td1-fed: "1"',
+'  td1-prov: "1"',
+'  vac-accrued: "51.60"',
+'  Expenses:Payroll:Wages                 1290.00 CAD',
+'  Expenses:Payroll:Employer-CPP            68.75 CAD',
+'  Expenses:Payroll:Employer-EI             29.44 CAD',
+'  Liabilities:Payroll:CPP:Employee        -68.75 CAD',
+'  Liabilities:Payroll:CPP:Employer        -68.75 CAD',
+'  Liabilities:Payroll:EI:Employee         -21.03 CAD',
+'  Liabilities:Payroll:EI:Employer         -29.44 CAD',
+'  Liabilities:Payroll:Income-Tax         -118.28 CAD',
+'  Assets:Bank:Chequing                  -1081.94 CAD',
+'',
 '2026-09-15 * "Hilje Leather" "Goatskin, six skins"',
 '  vendor: "Hilje Leather"',
 '  tax-code: "HST ON 13%"',
 '  Expenses:Cost-of-Sales:Leather              742.48 CAD',
 '  Liabilities:GST-HST-Payable                  96.52 CAD',
 '  Liabilities:Credit-Card:Visa               -839.00 CAD',
+'',
+'2026-09-25 * "Olena Vaskin" "Pay for 2026-09-12 to 2026-09-25" #payroll',
+'  employee: "Olena Vaskin"',
+'  pay-period: "2026-09-12 to 2026-09-25"',
+'  province: "ON"',
+'  frequency: "26"',
+'  gross: "2000.00"',
+'  vacation: "0.00"',
+'  cpp: "110.99"',
+'  cpp2: "0.00"',
+'  ei: "32.60"',
+'  fed-tax: "163.23"',
+'  prov-tax: "91.60"',
+'  er-cpp: "110.99"',
+'  er-cpp2: "0.00"',
+'  er-ei: "45.64"',
+'  net: "1601.58"',
+'  cpp-earnings: "2000.00"',
+'  ei-earnings: "2000.00"',
+'  rates: "CRA 2026 (T4127 123rd edition)"',
+'  td1-fed: "1"',
+'  td1-prov: "1"',
+'  vac-accrued: "80.00"',
+'  Expenses:Payroll:Wages                 2000.00 CAD',
+'  Expenses:Payroll:Employer-CPP           110.99 CAD',
+'  Expenses:Payroll:Employer-EI             45.64 CAD',
+'  Liabilities:Payroll:CPP:Employee       -110.99 CAD',
+'  Liabilities:Payroll:CPP:Employer       -110.99 CAD',
+'  Liabilities:Payroll:EI:Employee         -32.60 CAD',
+'  Liabilities:Payroll:EI:Employer         -45.64 CAD',
+'  Liabilities:Payroll:Income-Tax         -254.83 CAD',
+'  Assets:Bank:Chequing                  -1601.58 CAD',
+'',
+'2026-09-25 * "Marco Duarte" "Pay for 2026-09-12 to 2026-09-25" #payroll',
+'  employee: "Marco Duarte"',
+'  pay-period: "2026-09-12 to 2026-09-25"',
+'  province: "ON"',
+'  frequency: "26"',
+'  gross: "1290.00"',
+'  vacation: "0.00"',
+'  hours: "60"',
+'  cpp: "68.75"',
+'  cpp2: "0.00"',
+'  ei: "21.03"',
+'  fed-tax: "71.36"',
+'  prov-tax: "46.92"',
+'  er-cpp: "68.75"',
+'  er-cpp2: "0.00"',
+'  er-ei: "29.44"',
+'  net: "1081.94"',
+'  cpp-earnings: "1290.00"',
+'  ei-earnings: "1290.00"',
+'  rates: "CRA 2026 (T4127 123rd edition)"',
+'  td1-fed: "1"',
+'  td1-prov: "1"',
+'  vac-accrued: "51.60"',
+'  Expenses:Payroll:Wages                 1290.00 CAD',
+'  Expenses:Payroll:Employer-CPP            68.75 CAD',
+'  Expenses:Payroll:Employer-EI             29.44 CAD',
+'  Liabilities:Payroll:CPP:Employee        -68.75 CAD',
+'  Liabilities:Payroll:CPP:Employer        -68.75 CAD',
+'  Liabilities:Payroll:EI:Employee         -21.03 CAD',
+'  Liabilities:Payroll:EI:Employer         -29.44 CAD',
+'  Liabilities:Payroll:Income-Tax         -118.28 CAD',
+'  Assets:Bank:Chequing                  -1081.94 CAD',
 '',
 '2026-09-30 * "Kellard Property" "October rent"',
 '  vendor: "Kellard Property"',
@@ -6019,6 +6242,71 @@ var SAMPLE = [
 '  Assets:Bank:Chequing                       2260.00 CAD',
 '  Assets:Accounts-Receivable                -2260.00 CAD',
 '',
+'2026-10-09 * "Olena Vaskin" "Pay for 2026-09-26 to 2026-10-09" #payroll',
+'  employee: "Olena Vaskin"',
+'  pay-period: "2026-09-26 to 2026-10-09"',
+'  province: "ON"',
+'  frequency: "26"',
+'  gross: "2000.00"',
+'  vacation: "0.00"',
+'  cpp: "110.99"',
+'  cpp2: "0.00"',
+'  ei: "32.60"',
+'  fed-tax: "163.23"',
+'  prov-tax: "91.60"',
+'  er-cpp: "110.99"',
+'  er-cpp2: "0.00"',
+'  er-ei: "45.64"',
+'  net: "1601.58"',
+'  cpp-earnings: "2000.00"',
+'  ei-earnings: "2000.00"',
+'  rates: "CRA 2026 (T4127 123rd edition)"',
+'  td1-fed: "1"',
+'  td1-prov: "1"',
+'  vac-accrued: "80.00"',
+'  Expenses:Payroll:Wages                 2000.00 CAD',
+'  Expenses:Payroll:Employer-CPP           110.99 CAD',
+'  Expenses:Payroll:Employer-EI             45.64 CAD',
+'  Liabilities:Payroll:CPP:Employee       -110.99 CAD',
+'  Liabilities:Payroll:CPP:Employer       -110.99 CAD',
+'  Liabilities:Payroll:EI:Employee         -32.60 CAD',
+'  Liabilities:Payroll:EI:Employer         -45.64 CAD',
+'  Liabilities:Payroll:Income-Tax         -254.83 CAD',
+'  Assets:Bank:Chequing                  -1601.58 CAD',
+'',
+'2026-10-09 * "Marco Duarte" "Pay for 2026-09-26 to 2026-10-09" #payroll',
+'  employee: "Marco Duarte"',
+'  pay-period: "2026-09-26 to 2026-10-09"',
+'  province: "ON"',
+'  frequency: "26"',
+'  gross: "1290.00"',
+'  vacation: "0.00"',
+'  hours: "60"',
+'  cpp: "68.75"',
+'  cpp2: "0.00"',
+'  ei: "21.03"',
+'  fed-tax: "71.36"',
+'  prov-tax: "46.92"',
+'  er-cpp: "68.75"',
+'  er-cpp2: "0.00"',
+'  er-ei: "29.44"',
+'  net: "1081.94"',
+'  cpp-earnings: "1290.00"',
+'  ei-earnings: "1290.00"',
+'  rates: "CRA 2026 (T4127 123rd edition)"',
+'  td1-fed: "1"',
+'  td1-prov: "1"',
+'  vac-accrued: "51.60"',
+'  Expenses:Payroll:Wages                 1290.00 CAD',
+'  Expenses:Payroll:Employer-CPP            68.75 CAD',
+'  Expenses:Payroll:Employer-EI             29.44 CAD',
+'  Liabilities:Payroll:CPP:Employee        -68.75 CAD',
+'  Liabilities:Payroll:CPP:Employer        -68.75 CAD',
+'  Liabilities:Payroll:EI:Employee         -21.03 CAD',
+'  Liabilities:Payroll:EI:Employer         -29.44 CAD',
+'  Liabilities:Payroll:Income-Tax         -118.28 CAD',
+'  Assets:Bank:Chequing                  -1081.94 CAD',
+'',
 '2026-10-12 * "Sorrel Paper Co." "Bill SP-2207" #bill',
 '  bill: "SP-2207"',
 '  vendor: "Sorrel Paper Co."',
@@ -6027,6 +6315,15 @@ var SAMPLE = [
 '  Expenses:Cost-of-Sales:Paper                410.00 CAD',
 '  Liabilities:GST-HST-Payable                  53.30 CAD',
 '  Liabilities:Accounts-Payable               -463.30 CAD',
+'',
+'2026-10-14 * "Receiver General for Canada" "Payroll remittance, September 2026" #remittance',
+'  period: "2026-09-01 to 2026-09-30"',
+'  Liabilities:Payroll:CPP:Employee        359.48 CAD',
+'  Liabilities:Payroll:CPP:Employer        359.48 CAD',
+'  Liabilities:Payroll:EI:Employee         107.26 CAD',
+'  Liabilities:Payroll:EI:Employer         150.16 CAD',
+'  Liabilities:Payroll:Income-Tax          746.22 CAD',
+'  Assets:Bank:Chequing                  -1722.60 CAD',
 '',
 '2026-10-20 * "Rue & Aster Press" "Sales receipt" #sale',
 '  customer: "Rue & Aster Press"',
@@ -6040,6 +6337,71 @@ var SAMPLE = [
 '  Expenses:Meals-Entertainment                 79.64 CAD',
 '  Liabilities:GST-HST-Payable                   4.86 CAD',
 '  Liabilities:Credit-Card:Visa                -84.50 CAD',
+'',
+'2026-10-23 * "Olena Vaskin" "Pay for 2026-10-10 to 2026-10-23" #payroll',
+'  employee: "Olena Vaskin"',
+'  pay-period: "2026-10-10 to 2026-10-23"',
+'  province: "ON"',
+'  frequency: "26"',
+'  gross: "2000.00"',
+'  vacation: "0.00"',
+'  cpp: "110.99"',
+'  cpp2: "0.00"',
+'  ei: "32.60"',
+'  fed-tax: "163.23"',
+'  prov-tax: "91.60"',
+'  er-cpp: "110.99"',
+'  er-cpp2: "0.00"',
+'  er-ei: "45.64"',
+'  net: "1601.58"',
+'  cpp-earnings: "2000.00"',
+'  ei-earnings: "2000.00"',
+'  rates: "CRA 2026 (T4127 123rd edition)"',
+'  td1-fed: "1"',
+'  td1-prov: "1"',
+'  vac-accrued: "80.00"',
+'  Expenses:Payroll:Wages                 2000.00 CAD',
+'  Expenses:Payroll:Employer-CPP           110.99 CAD',
+'  Expenses:Payroll:Employer-EI             45.64 CAD',
+'  Liabilities:Payroll:CPP:Employee       -110.99 CAD',
+'  Liabilities:Payroll:CPP:Employer       -110.99 CAD',
+'  Liabilities:Payroll:EI:Employee         -32.60 CAD',
+'  Liabilities:Payroll:EI:Employer         -45.64 CAD',
+'  Liabilities:Payroll:Income-Tax         -254.83 CAD',
+'  Assets:Bank:Chequing                  -1601.58 CAD',
+'',
+'2026-10-23 * "Marco Duarte" "Pay for 2026-10-10 to 2026-10-23" #payroll',
+'  employee: "Marco Duarte"',
+'  pay-period: "2026-10-10 to 2026-10-23"',
+'  province: "ON"',
+'  frequency: "26"',
+'  gross: "1290.00"',
+'  vacation: "0.00"',
+'  hours: "60"',
+'  cpp: "68.75"',
+'  cpp2: "0.00"',
+'  ei: "21.03"',
+'  fed-tax: "71.36"',
+'  prov-tax: "46.92"',
+'  er-cpp: "68.75"',
+'  er-cpp2: "0.00"',
+'  er-ei: "29.44"',
+'  net: "1081.94"',
+'  cpp-earnings: "1290.00"',
+'  ei-earnings: "1290.00"',
+'  rates: "CRA 2026 (T4127 123rd edition)"',
+'  td1-fed: "1"',
+'  td1-prov: "1"',
+'  vac-accrued: "51.60"',
+'  Expenses:Payroll:Wages                 1290.00 CAD',
+'  Expenses:Payroll:Employer-CPP            68.75 CAD',
+'  Expenses:Payroll:Employer-EI             29.44 CAD',
+'  Liabilities:Payroll:CPP:Employee        -68.75 CAD',
+'  Liabilities:Payroll:CPP:Employer        -68.75 CAD',
+'  Liabilities:Payroll:EI:Employee         -21.03 CAD',
+'  Liabilities:Payroll:EI:Employer         -29.44 CAD',
+'  Liabilities:Payroll:Income-Tax         -118.28 CAD',
+'  Assets:Bank:Chequing                  -1081.94 CAD',
 '',
 '2026-10-31 * "Meridian Credit Union" "Monthly account fee"',
 '  Expenses:Bank-Charges                        14.50 CAD',
@@ -6062,11 +6424,85 @@ var SAMPLE = [
 '  Liabilities:GST-HST-Payable                  37.46 CAD',
 '  Assets:Bank:Chequing                       -325.60 CAD',
 '',
+'2026-11-06 * "Olena Vaskin" "Pay for 2026-10-24 to 2026-11-06" #payroll',
+'  employee: "Olena Vaskin"',
+'  pay-period: "2026-10-24 to 2026-11-06"',
+'  province: "ON"',
+'  frequency: "26"',
+'  gross: "2000.00"',
+'  vacation: "0.00"',
+'  cpp: "110.99"',
+'  cpp2: "0.00"',
+'  ei: "32.60"',
+'  fed-tax: "163.23"',
+'  prov-tax: "91.60"',
+'  er-cpp: "110.99"',
+'  er-cpp2: "0.00"',
+'  er-ei: "45.64"',
+'  net: "1601.58"',
+'  cpp-earnings: "2000.00"',
+'  ei-earnings: "2000.00"',
+'  rates: "CRA 2026 (T4127 123rd edition)"',
+'  td1-fed: "1"',
+'  td1-prov: "1"',
+'  vac-accrued: "80.00"',
+'  Expenses:Payroll:Wages                 2000.00 CAD',
+'  Expenses:Payroll:Employer-CPP           110.99 CAD',
+'  Expenses:Payroll:Employer-EI             45.64 CAD',
+'  Liabilities:Payroll:CPP:Employee       -110.99 CAD',
+'  Liabilities:Payroll:CPP:Employer       -110.99 CAD',
+'  Liabilities:Payroll:EI:Employee         -32.60 CAD',
+'  Liabilities:Payroll:EI:Employer         -45.64 CAD',
+'  Liabilities:Payroll:Income-Tax         -254.83 CAD',
+'  Assets:Bank:Chequing                  -1601.58 CAD',
+'',
+'2026-11-06 * "Marco Duarte" "Pay for 2026-10-24 to 2026-11-06" #payroll',
+'  employee: "Marco Duarte"',
+'  pay-period: "2026-10-24 to 2026-11-06"',
+'  province: "ON"',
+'  frequency: "26"',
+'  gross: "1290.00"',
+'  vacation: "0.00"',
+'  hours: "60"',
+'  cpp: "68.75"',
+'  cpp2: "0.00"',
+'  ei: "21.03"',
+'  fed-tax: "71.36"',
+'  prov-tax: "46.92"',
+'  er-cpp: "68.75"',
+'  er-cpp2: "0.00"',
+'  er-ei: "29.44"',
+'  net: "1081.94"',
+'  cpp-earnings: "1290.00"',
+'  ei-earnings: "1290.00"',
+'  rates: "CRA 2026 (T4127 123rd edition)"',
+'  td1-fed: "1"',
+'  td1-prov: "1"',
+'  vac-accrued: "51.60"',
+'  Expenses:Payroll:Wages                 1290.00 CAD',
+'  Expenses:Payroll:Employer-CPP            68.75 CAD',
+'  Expenses:Payroll:Employer-EI             29.44 CAD',
+'  Liabilities:Payroll:CPP:Employee        -68.75 CAD',
+'  Liabilities:Payroll:CPP:Employer        -68.75 CAD',
+'  Liabilities:Payroll:EI:Employee         -21.03 CAD',
+'  Liabilities:Payroll:EI:Employer         -29.44 CAD',
+'  Liabilities:Payroll:Income-Tax         -118.28 CAD',
+'  Assets:Bank:Chequing                  -1081.94 CAD',
+'',
 '2026-11-10 * "Sorrel Paper Co." "Paid SP-2207" #billpayment',
 '  bill: "SP-2207"',
 '  vendor: "Sorrel Paper Co."',
 '  Liabilities:Accounts-Payable                463.30 CAD',
 '  Assets:Bank:Chequing                       -463.30 CAD',
+'',
+'2026-11-13 * "Receiver General for Canada" "Payroll remittance, October 2026" #remittance',
+'  period: "2026-10-01 to 2026-10-31"',
+'  Liabilities:Payroll:CPP:Employee        359.48 CAD',
+'  Liabilities:Payroll:CPP:Employer        359.48 CAD',
+'  Liabilities:Payroll:EI:Employee         107.26 CAD',
+'  Liabilities:Payroll:EI:Employer         150.16 CAD',
+'  Liabilities:Payroll:Income-Tax          746.22 CAD',
+'  Assets:Bank:Chequing                  -1722.60 CAD',
 '',
 '2026-11-14 * "Marchetti Bequest" "Invoice INV-1042" #invoice',
 '  invoice: "INV-1042"',
@@ -6076,6 +6512,71 @@ var SAMPLE = [
 '  Assets:Accounts-Receivable                 1469.00 CAD',
 '  Income:Restoration                        -1300.00 CAD  ; Two vellum ledgers restored',
 '  Liabilities:GST-HST-Payable                -169.00 CAD',
+'',
+'2026-11-20 * "Olena Vaskin" "Pay for 2026-11-07 to 2026-11-20" #payroll',
+'  employee: "Olena Vaskin"',
+'  pay-period: "2026-11-07 to 2026-11-20"',
+'  province: "ON"',
+'  frequency: "26"',
+'  gross: "2000.00"',
+'  vacation: "0.00"',
+'  cpp: "110.99"',
+'  cpp2: "0.00"',
+'  ei: "32.60"',
+'  fed-tax: "163.23"',
+'  prov-tax: "91.60"',
+'  er-cpp: "110.99"',
+'  er-cpp2: "0.00"',
+'  er-ei: "45.64"',
+'  net: "1601.58"',
+'  cpp-earnings: "2000.00"',
+'  ei-earnings: "2000.00"',
+'  rates: "CRA 2026 (T4127 123rd edition)"',
+'  td1-fed: "1"',
+'  td1-prov: "1"',
+'  vac-accrued: "80.00"',
+'  Expenses:Payroll:Wages                 2000.00 CAD',
+'  Expenses:Payroll:Employer-CPP           110.99 CAD',
+'  Expenses:Payroll:Employer-EI             45.64 CAD',
+'  Liabilities:Payroll:CPP:Employee       -110.99 CAD',
+'  Liabilities:Payroll:CPP:Employer       -110.99 CAD',
+'  Liabilities:Payroll:EI:Employee         -32.60 CAD',
+'  Liabilities:Payroll:EI:Employer         -45.64 CAD',
+'  Liabilities:Payroll:Income-Tax         -254.83 CAD',
+'  Assets:Bank:Chequing                  -1601.58 CAD',
+'',
+'2026-11-20 * "Marco Duarte" "Pay for 2026-11-07 to 2026-11-20" #payroll',
+'  employee: "Marco Duarte"',
+'  pay-period: "2026-11-07 to 2026-11-20"',
+'  province: "ON"',
+'  frequency: "26"',
+'  gross: "1290.00"',
+'  vacation: "0.00"',
+'  hours: "60"',
+'  cpp: "68.75"',
+'  cpp2: "0.00"',
+'  ei: "21.03"',
+'  fed-tax: "71.36"',
+'  prov-tax: "46.92"',
+'  er-cpp: "68.75"',
+'  er-cpp2: "0.00"',
+'  er-ei: "29.44"',
+'  net: "1081.94"',
+'  cpp-earnings: "1290.00"',
+'  ei-earnings: "1290.00"',
+'  rates: "CRA 2026 (T4127 123rd edition)"',
+'  td1-fed: "1"',
+'  td1-prov: "1"',
+'  vac-accrued: "51.60"',
+'  Expenses:Payroll:Wages                 1290.00 CAD',
+'  Expenses:Payroll:Employer-CPP            68.75 CAD',
+'  Expenses:Payroll:Employer-EI             29.44 CAD',
+'  Liabilities:Payroll:CPP:Employee        -68.75 CAD',
+'  Liabilities:Payroll:CPP:Employer        -68.75 CAD',
+'  Liabilities:Payroll:EI:Employee         -21.03 CAD',
+'  Liabilities:Payroll:EI:Employer         -29.44 CAD',
+'  Liabilities:Payroll:Income-Tax         -118.28 CAD',
+'  Assets:Bank:Chequing                  -1081.94 CAD',
 '',
 '2026-11-21 * "Hilje Leather" "Bill HL-588" #bill',
 '  bill: "HL-588"',
@@ -6106,6 +6607,71 @@ var SAMPLE = [
 '  Assets:Accounts-Receivable                 3390.00 CAD',
 '  Income:Restoration                        -3000.00 CAD  ; Atlas restoration, phase one',
 '  Liabilities:GST-HST-Payable                -390.00 CAD',
+'',
+'2026-12-04 * "Olena Vaskin" "Pay for 2026-11-21 to 2026-12-04" #payroll',
+'  employee: "Olena Vaskin"',
+'  pay-period: "2026-11-21 to 2026-12-04"',
+'  province: "ON"',
+'  frequency: "26"',
+'  gross: "2000.00"',
+'  vacation: "0.00"',
+'  cpp: "110.99"',
+'  cpp2: "0.00"',
+'  ei: "32.60"',
+'  fed-tax: "163.23"',
+'  prov-tax: "91.60"',
+'  er-cpp: "110.99"',
+'  er-cpp2: "0.00"',
+'  er-ei: "45.64"',
+'  net: "1601.58"',
+'  cpp-earnings: "2000.00"',
+'  ei-earnings: "2000.00"',
+'  rates: "CRA 2026 (T4127 123rd edition)"',
+'  td1-fed: "1"',
+'  td1-prov: "1"',
+'  vac-accrued: "80.00"',
+'  Expenses:Payroll:Wages                 2000.00 CAD',
+'  Expenses:Payroll:Employer-CPP           110.99 CAD',
+'  Expenses:Payroll:Employer-EI             45.64 CAD',
+'  Liabilities:Payroll:CPP:Employee       -110.99 CAD',
+'  Liabilities:Payroll:CPP:Employer       -110.99 CAD',
+'  Liabilities:Payroll:EI:Employee         -32.60 CAD',
+'  Liabilities:Payroll:EI:Employer         -45.64 CAD',
+'  Liabilities:Payroll:Income-Tax         -254.83 CAD',
+'  Assets:Bank:Chequing                  -1601.58 CAD',
+'',
+'2026-12-04 * "Marco Duarte" "Pay for 2026-11-21 to 2026-12-04" #payroll',
+'  employee: "Marco Duarte"',
+'  pay-period: "2026-11-21 to 2026-12-04"',
+'  province: "ON"',
+'  frequency: "26"',
+'  gross: "1290.00"',
+'  vacation: "0.00"',
+'  hours: "60"',
+'  cpp: "68.75"',
+'  cpp2: "0.00"',
+'  ei: "21.03"',
+'  fed-tax: "71.36"',
+'  prov-tax: "46.92"',
+'  er-cpp: "68.75"',
+'  er-cpp2: "0.00"',
+'  er-ei: "29.44"',
+'  net: "1081.94"',
+'  cpp-earnings: "1290.00"',
+'  ei-earnings: "1290.00"',
+'  rates: "CRA 2026 (T4127 123rd edition)"',
+'  td1-fed: "1"',
+'  td1-prov: "1"',
+'  vac-accrued: "51.60"',
+'  Expenses:Payroll:Wages                 1290.00 CAD',
+'  Expenses:Payroll:Employer-CPP            68.75 CAD',
+'  Expenses:Payroll:Employer-EI             29.44 CAD',
+'  Liabilities:Payroll:CPP:Employee        -68.75 CAD',
+'  Liabilities:Payroll:CPP:Employer        -68.75 CAD',
+'  Liabilities:Payroll:EI:Employee         -21.03 CAD',
+'  Liabilities:Payroll:EI:Employer         -29.44 CAD',
+'  Liabilities:Payroll:Income-Tax         -118.28 CAD',
+'  Assets:Bank:Chequing                  -1081.94 CAD',
 '',
 '2026-12-05 * "Marchetti Bequest" "Payment on INV-1042" #payment',
 '  invoice: "INV-1042"',
@@ -6845,8 +7411,25 @@ FORMS.employee = { title: 'Employee', body: function(arg){
 
 /* ---------------------------------------------------------------- pay runs */
 var PAY_ACCTS = { cpp: 'Liabilities:Payroll:CPP', ei: 'Liabilities:Payroll:EI', tax: 'Liabilities:Payroll:Income-Tax',
-                  er: 'Expenses:Payroll-Taxes' };
-function wagesAcct(){ return firstAcct(function(a){ return /^Expenses:.*(Wages|Salar)/i.test(a); }, 'Expenses:Wages'); }
+                  cppEe: 'Liabilities:Payroll:CPP:Employee', cppEr: 'Liabilities:Payroll:CPP:Employer',
+                  eiEe: 'Liabilities:Payroll:EI:Employee', eiEr: 'Liabilities:Payroll:EI:Employer',
+                  erCpp: 'Expenses:Payroll:Employer-CPP', erEi: 'Expenses:Payroll:Employer-EI',
+                  er: 'Expenses:Payroll-Taxes', wages: 'Expenses:Payroll:Wages' };
+function wagesAcct(){ return firstAcct(function(a){ return /^Expenses:.*(Wages|Salar)/i.test(a); }, PAY_ACCTS.wages); }
+/* a CRA payment for CPP or EI comes off the employee and employer parts in step with what each still owes */
+function remitPosts(parent, amtMicro, date){
+  if(!amtMicro) return [];
+  var kids = parent === PAY_ACCTS.cpp ? [PAY_ACCTS.cppEe, PAY_ACCTS.cppEr] : parent === PAY_ACCTS.ei ? [PAY_ACCTS.eiEe, PAY_ACCTS.eiEr] : [];
+  if(!kids.length) return [{ acct: parent, m: amtMicro }];
+  var own = 0; LEDGER.postings.forEach(function(p){ if(p.account === parent && p.weight && p.weight.ccy === ccy() && (!date || p.txn.date <= date)) own += toM(p.weight.n); });
+  var owe = [[parent, Math.max(0, -own)]].concat(kids.map(function(k){ return [k, Math.max(0, -balanceOf(k, date, true))]; }));
+  var tot = owe.reduce(function(t, o){ return t + o[1]; }, 0), left = amtMicro, out = [];
+  if(tot > 0) owe.forEach(function(o){ if(o[1] <= 0) return; var x = Math.min(o[1], Math.round(amtMicro * o[1] / tot)); x = Math.min(x, left); if(x > 0){ out.push({ acct: o[0], m: x }); left -= x; } });
+  if(left > 0) out.push({ acct: kids[1], m: left });
+  var merged = {}; out.forEach(function(q){ merged[q.acct] = (merged[q.acct] || 0) + q.m; });
+  return Object.keys(merged).map(function(a){ return { acct: a, m: merged[a] }; });
+}
+function payKind(a){ return inAccount(a, PAY_ACCTS.cpp) ? 'cpp' : inAccount(a, PAY_ACCTS.ei) ? 'ei' : inAccount(a, PAY_ACCTS.tax) ? 'tax' : ''; }
 function periodFor(e, payDate){
   var P = +e.freq || 26, p = payDate.split('-'), y = +p[0], m = +p[1], d = +p[2];
   if(P === 12) return [dateOf(y, m, 1), dateOf(y, m, 31)];
@@ -6884,9 +7467,12 @@ function payPost(e, c, v){
   var x = c.calc, gross = x.gross;
   var posts = [
     { acct: e.wacct || wagesAcct(), m: toMicro(gross) },
-    { acct: PAY_ACCTS.er, m: toMicro(x.erCpp + x.erCpp2 + x.erEi) },
-    { acct: PAY_ACCTS.cpp, m: -toMicro(x.cpp + x.cpp2 + x.erCpp + x.erCpp2) },
-    { acct: PAY_ACCTS.ei, m: -toMicro(x.ei + x.erEi) },
+    { acct: PAY_ACCTS.erCpp, m: toMicro(x.erCpp + x.erCpp2) },
+    { acct: PAY_ACCTS.erEi, m: toMicro(x.erEi) },
+    { acct: PAY_ACCTS.cppEe, m: -toMicro(x.cpp + x.cpp2) },
+    { acct: PAY_ACCTS.cppEr, m: -toMicro(x.erCpp + x.erCpp2) },
+    { acct: PAY_ACCTS.eiEe, m: -toMicro(x.ei) },
+    { acct: PAY_ACCTS.eiEr, m: -toMicro(x.erEi) },
     { acct: PAY_ACCTS.tax, m: -toMicro(x.fed + x.prov) },
     { acct: v.bank, m: -toMicro(x.net) }
   ];
@@ -7046,7 +7632,7 @@ FORMS.remit = { title: 'Pay CRA payroll remittance', body: function(arg){
   var pr = v.period ? remPeriods().filter(function(x){ return x.key === v.period; })[0] : null;
   return writeTxn({ date: v.date, payee: 'Receiver General for Canada', narr: v.memo || ('Payroll remittance' + (pr ? ', ' + pr.label : '')), tags: ['remittance'],
     meta: pr ? { period: pr.from + ' to ' + pr.to } : {},
-    posts: [{ acct: PAY_ACCTS.cpp, m: a }, { acct: PAY_ACCTS.ei, m: b }, { acct: PAY_ACCTS.tax, m: c }, { acct: v.bank, m: -(a + b + c) }] }, 'Payroll remittance');
+    posts: remitPosts(PAY_ACCTS.cpp, a, v.date).concat(remitPosts(PAY_ACCTS.ei, b, v.date), c ? [{ acct: PAY_ACCTS.tax, m: c }] : [], [{ acct: v.bank, m: -(a + b + c) }]) }, 'Payroll remittance');
 }};
 
 /* ---------------------------------------------------------------- payroll pages */
@@ -8246,14 +8832,13 @@ function newBooks2(name, prov, reg, date, banks, fye, rem){
     accts.push('Liabilities:GST-HST-Payable');
     if(PROV_ACCT[prov]) accts.push(PROV_ACCT[prov]);
   }
-  if(rem) accts = accts.concat([PAY_ACCTS.cpp, PAY_ACCTS.ei, PAY_ACCTS.tax]);
+  accts = accts.concat(Object.keys(FIXED_ACCTS).filter(function(a){ return /^Liabilities:/.test(a); }));
   accts = accts.concat(['Equity:Common-Shares','Equity:Retained-Earnings','Equity:Dividends',
     'Income:Sales','Income:Services','Income:Other-Income',
     'Expenses:Cost-of-Sales','Expenses:Advertising','Expenses:Bank-Charges','Expenses:Insurance','Expenses:Interest',
     'Expenses:Meals-Entertainment','Expenses:Office-Supplies','Expenses:Professional-Fees','Expenses:Rent',
     'Expenses:Repairs-Maintenance','Expenses:Software-Subscriptions','Expenses:Telephone-Internet','Expenses:Travel',
-    'Expenses:Utilities','Expenses:Vehicle','Expenses:Wages']);
-  if(rem) accts.push(PAY_ACCTS.er);
+    'Expenses:Utilities','Expenses:Vehicle']).concat(Object.keys(FIXED_ACCTS).filter(function(a){ return /^Expenses:/.test(a); }));
   var out = ['; Books for ' + name.replace(/[\r\n]+/g, ' ') + ', kept with Debit Cat Books.',
     'option "title" ' + bq(name), 'option "operating_currency" "CAD"', 'option "province" ' + bq(prov),
     'option "gst_registered" ' + bq(reg), 'option "entity" "corp"', 'option "fye" ' + bq(fye)];
@@ -8332,7 +8917,8 @@ document.addEventListener('change', function(e){
   }
   if(t.name === 'grp' || t.name === 'dep' || t.name === 'sub'){
     var f = t.form, g = f.elements.grp.value, dep = f.elements.dep ? f.elements.dep.checked : true;
-    f.elements.number.value = suggestNo(g, g === 'lta' ? dep : false);
+    f.elements.number.value = suggestNo(g, g === 'lta' ? dep : false); f.elements.number.dataset.lead = leadOf(g);
+    var ln = f.querySelector('[data-leadnote]'); if(ln) ln.textContent = leadNote(g);
     var w = document.getElementById('ltaWrap'); if(w) w.hidden = g !== 'lta';
     var pv = f.querySelector('[data-acctprev]'); if(pv) pv.textContent = acctPreview(g, f.elements.name.value.trim(), dep);
   }
@@ -10788,14 +11374,14 @@ function remPeriods(){
     x.owe.tax += mnum(t, 'fed-tax') + mnum(t, 'prov-tax');
   });
   var map = {}, pays = [];
-  map[PAY_ACCTS.cpp] = 'cpp'; map[PAY_ACCTS.ei] = 'ei'; map[PAY_ACCTS.tax] = 'tax';
+  map = { get: payKind };
   var byLine = {};
   LEDGER.postings.forEach(function(p){
-    if(!map[p.account] || !p.weight || p.txn.tags.indexOf('remittance') < 0) return;
+    if(!payKind(p.account) || !p.weight || p.txn.tags.indexOf('remittance') < 0) return;
     var sp = p.txn.meta && p.txn.meta['rem-split'];
     if(sp){ if(!byLine[p.txn.line]){ byLine[p.txn.line] = 1; remSplitParse(sp).forEach(function(q){ pays.push({ date: p.txn.date, period: q.period, amt: q.amt }); }); } return; }
     var py = byLine[p.txn.line] || (byLine[p.txn.line] = { date: p.txn.date, period: (p.txn.meta && p.txn.meta.period) || '', amt: {} });
-    py.amt[map[p.account]] = (py.amt[map[p.account]] || 0) + toM(p.weight.n) / M;
+    py.amt[payKind(p.account)] = (py.amt[payKind(p.account)] || 0) + toM(p.weight.n) / M;
   });
   Object.keys(byLine).forEach(function(k){ if(byLine[k] !== 1) pays.push(byLine[k]); });
   pays.sort(function(a, b){ return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
@@ -11362,8 +11948,8 @@ FORMS.remitall = { title: 'Pay CRA remittance', body: function(){
   var sp = parts.map(function(q){ return [q.x.from, q.x.to, q.amt.cpp.toFixed(2), q.amt.ei.toFixed(2), q.amt.tax.toFixed(2)].join(','); });
   if(extra > 0.005) sp.push(',,0.00,0.00,' + extra.toFixed(2));
   var posts = [];
-  if(r2(sum.cpp)) posts.push({ acct: PAY_ACCTS.cpp, m: toMicro(r2(sum.cpp)) });
-  if(r2(sum.ei)) posts.push({ acct: PAY_ACCTS.ei, m: toMicro(r2(sum.ei)) });
+  if(r2(sum.cpp)) posts = posts.concat(remitPosts(PAY_ACCTS.cpp, toMicro(r2(sum.cpp)), v.date));
+  if(r2(sum.ei)) posts = posts.concat(remitPosts(PAY_ACCTS.ei, toMicro(r2(sum.ei)), v.date));
   if(r2(sum.tax)) posts.push({ acct: PAY_ACCTS.tax, m: toMicro(r2(sum.tax)) });
   posts.push({ acct: v.bank, m: -toMicro(amt) });
   var fix = toMicro(amt) - posts.slice(0, -1).reduce(function(t, p){ return t + p.m; }, 0); if(fix && posts.length > 1) posts[posts.length - 2].m += fix;
@@ -12017,7 +12603,8 @@ function peDedList(t, e){
   return out;
 }
 function peAccts(t){
-  var known = [PAY_ACCTS.er, PAY_ACCTS.cpp, PAY_ACCTS.ei, PAY_ACCTS.tax, 'Expenses:Payroll:WCB', 'Liabilities:Payroll:WCB'];
+  var known = [PAY_ACCTS.er, PAY_ACCTS.erCpp, PAY_ACCTS.erEi, PAY_ACCTS.cpp, PAY_ACCTS.ei, PAY_ACCTS.tax, PAY_ACCTS.cppEe, PAY_ACCTS.cppEr, PAY_ACCTS.eiEe, PAY_ACCTS.eiEr, 'Expenses:Payroll:WCB', 'Liabilities:Payroll:WCB',
+    'Expenses:Payroll:Employer-RPP', 'Expenses:Payroll:Employer-Group-RRSP'];
   var wages = '', bank = '';
   t.postings.forEach(function(p){
     var n = p.weight ? p.weight.n : 0;
@@ -12030,13 +12617,13 @@ function peRows(t){
   var e = employee(t.meta.employee), a = peAccts(t), rows = [];
   var R = function(key, label, dr, cr, amt, mirror){ rows.push({ key: key, label: label, dr: dr, cr: cr, amt: r2(amt), mirror: !!mirror }); };
   R('gross', 'Gross pay', a.wages, '', mnum(t, 'gross'));
-  R('er-cpp', 'Employer CPP', PAY_ACCTS.er, PAY_ACCTS.cpp, mnum(t, 'er-cpp'), true);
-  R('er-cpp2', 'Employer CPP2', PAY_ACCTS.er, PAY_ACCTS.cpp, mnum(t, 'er-cpp2'), true);
-  R('er-ei', 'Employer EI', PAY_ACCTS.er, PAY_ACCTS.ei, mnum(t, 'er-ei'), true);
+  R('er-cpp', 'Employer CPP', PAY_ACCTS.erCpp, PAY_ACCTS.cppEr, mnum(t, 'er-cpp'), true);
+  R('er-cpp2', 'Employer CPP2', PAY_ACCTS.erCpp, PAY_ACCTS.cppEr, mnum(t, 'er-cpp2'), true);
+  R('er-ei', 'Employer EI', PAY_ACCTS.erEi, PAY_ACCTS.eiEr, mnum(t, 'er-ei'), true);
   R('wcb', "Workers' comp", 'Expenses:Payroll:WCB', 'Liabilities:Payroll:WCB', mnum(t, 'wcb'), true);
-  R('cpp', 'Employee CPP', '', PAY_ACCTS.cpp, mnum(t, 'cpp'));
-  R('cpp2', 'Employee CPP2', '', PAY_ACCTS.cpp, mnum(t, 'cpp2'));
-  R('ei', 'Employee EI', '', PAY_ACCTS.ei, mnum(t, 'ei'));
+  R('cpp', 'Employee CPP', '', PAY_ACCTS.cppEe, mnum(t, 'cpp'));
+  R('cpp2', 'Employee CPP2', '', PAY_ACCTS.cppEe, mnum(t, 'cpp2'));
+  R('ei', 'Employee EI', '', PAY_ACCTS.eiEe, mnum(t, 'ei'));
   R('fed-tax', 'Federal income tax', '', PAY_ACCTS.tax, mnum(t, 'fed-tax'));
   R('prov-tax', 'Provincial income tax', '', PAY_ACCTS.tax, mnum(t, 'prov-tax'));
   peDedList(t, e).forEach(function(d, i){ R('ded_' + i, d.name, '', d.acct, d.amt); rows[rows.length - 1].ded = d; });
@@ -12166,7 +12753,7 @@ function openLast(){
   return false;
 }
 function openSample(){
-  var ex = savedBooks().filter(function(b){ return b.name === 'sample.beancount'; })[0];
+  var ex = savedBooks().filter(function(b){ return b.name === 'sample.beancount' && String(b.text).split('\n')[0] === SAMPLE.split('\n')[0]; })[0];
   if(ex) loadText(ex.text, ex.name, ex.text.length); else loadText(SAMPLE, 'sample.beancount', SAMPLE.length);
 }
 function openRoute(r){
