@@ -8775,44 +8775,31 @@ function newcoRow(r){
     '<td><button type="button" class="lnk" data-delrow aria-label="Remove">×</button></td></tr>';
 }
 FORMS.newco = { title: 'Start new books', body: function(){
-  var y = new Date().getFullYear();
   return '<div class="fgrid">' + field('Business name', input('name', '', ' required placeholder="Maple Street Studio Inc."'), 'span2') +
     field('Province or territory', sel('prov', PROVS.filter(function(p){ return p[0] !== 'QC'; }).map(function(p){ return [p[0], p[1]]; }), 'ON') + '<span class="muted small">Quebec isn\'t supported yet.</span>') +
-    field('Registered for GST/HST', sel('reg', [['yes','Yes'],['no','No (small supplier)']], 'yes')) +
-    field('Books start on', input('date', y + '-01-01', ' type="date"')) +
     field('Fiscal year end', '<span class="fyerow">' + sel('fye_m', MON3.map(function(m, i){ return [String(i + 1), m]; }), '12') +
-      input('fye_d', '31', ' inputmode="numeric" maxlength="2" aria-label="Day"') + '</span>') +
-    field('Registered for payroll', sel('payroll_remitter', [['','No payroll account'],['quarterly','Yes, quarterly remitter'],['regular','Yes, regular (monthly) remitter'],
+      input('fye_d', '31', ' inputmode="numeric" maxlength="2" aria-label="Day"') + '</span><span class="muted small">The books start the day after it: a December 31 year end starts on January 1.</span>') +
+    field('Business number (BN)', input('bn', '', ' inputmode="numeric" maxlength="9" placeholder="123456789"') + '<span class="muted small">Nine digits. It is used for your GST/HST and payroll accounts.</span>') +
+    field('Registered for GST/HST', sel('reg', [['yes','Yes'],['no','No (small supplier)']], 'yes')) +
+    field('GST/HST filing', sel('gst_frequency', [['quarterly','Quarterly'],['monthly','Monthly'],['annual','Annual']], 'quarterly')) +
+    field('Payroll', sel('payroll_remitter', [['','No employees'],['quarterly','Yes, quarterly remitter'],['regular','Yes, regular (monthly) remitter'],
       ['accel1','Yes, accelerated threshold 1'],['accel2','Yes, accelerated threshold 2']], '')) + '</div>' +
-    '<h3 class="h3">Bank and credit card accounts</h3>' +
-    '<div class="tablewrap"><table class="list flines"><thead><tr><th>Type</th><th>Name</th><th class="r">Opening balance</th><th></th></tr></thead><tbody>' +
-    newcoRow({ t: 'bank', n: 'Chequing' }) + newcoRow({ t: 'card', n: 'Visa' }) + '</tbody></table></div>' +
-    '<template id="rowTpl">' + newcoRow({}) + '</template><p><button type="button" class="btn btn-sm" data-addrow>Add another account</button></p>' +
-    '<p class="muted small">Add a line for every bank account and credit card. For a card, enter what is owed as a positive amount. ' +
-    'You get a starter chart of accounts for a small Canadian corporation. Add, rename or ignore accounts as you go.</p>';
+    '<p class="muted small" style="white-space:pre-line">This is all the deadlines page needs.\nAdd bank accounts, credit cards and opening balances later, inside the books.\nYou get a starter chart of accounts for a small Canadian corporation, with the fixed payroll accounts.</p>';
 }, save: function(f, v){
   if(!v.name.trim()) return 'Enter the business name.';
   var fm = +v.fye_m, fd = +v.fye_d;
   if(!(fd >= 1 && fd <= new Date(2025, fm, 0).getDate())) return 'That year end day is not in ' + MON3[fm - 1] + '.';
-  var banks = [], bad = '', seen = {};
-  [].forEach.call(f.querySelectorAll('tr.fl'), function(tr){
-    var g = function(n){ var el = tr.querySelector('[name="' + n + '"]'); return el ? el.value : ''; };
-    var name = g('bname').trim(), ob = parseMoney(g('bopen'));
-    if(!name && ob === null) return;
-    if(!name){ bad = 'Every account with a balance needs a name.'; return; }
-    if(isNaN(ob)){ bad = 'The opening balance for ' + name + ' is not a number.'; return; }
-    var acct = (g('btype') === 'card' ? 'Liabilities:Credit-Card:' : 'Assets:Bank:') + slug(name);
-    if(!ACCT_RE.test(acct)){ bad = 'Use letters and numbers in the name ' + name + '.'; return; }
-    if(seen[acct]){ bad = 'Two accounts are named ' + name + '.'; return; }
-    seen[acct] = 1; banks.push({ acct: acct, ob: ob || 0 });
-  });
-  if(bad) return bad;
-  if(!banks.length) banks.push({ acct: 'Assets:Bank:Chequing', ob: 0 });
-  var text = newBooks2(v.name.trim(), v.prov, v.reg, v.date || today(), banks, pad2(fm) + '-' + pad2(fd), v.payroll_remitter);
+  var bn = String(v.bn || '').replace(/\D/g, '');
+  if(bn && bn.length !== 9) return 'The business number has nine digits.';
+  var t = today(), y = +t.slice(0, 4), last = dateOf(y, fm, fd); if(last >= t) last = dateOf(y - 1, fm, fd);
+  var start = addDays(last, 1), extra = {};
+  if(bn){ extra.co_bn = bn; if(v.reg === 'yes') extra.co_gst = bn + 'RT0001'; if(v.payroll_remitter) extra.co_rp = bn + 'RP0001'; }
+  if(v.reg === 'yes') extra.gst_frequency = v.gst_frequency || 'quarterly';
+  var text = newBooks2(v.name.trim(), v.prov, v.reg, start, [], pad2(fm) + '-' + pad2(fd), v.payroll_remitter, extra);
   closeForm();
   loadText(text, safeName(v.name.trim()) + '.beancount', text.length);
   TAB = 'dash'; syncTabs(); render();
-  flash('Your books are ready. Start with a bank statement, an invoice or an expense.');
+  flash('Your books are ready. They start on ' + start + '. Add a bank account to bring in your first statement.');
   return '';
 }};
 var STARTER_META = {
@@ -8823,7 +8810,7 @@ var STARTER_META = {
   'Assets:Fixed-Assets:Vehicle:Original-Cost': { name: 'Original cost - Vehicle', role: 'cost' },
   'Assets:Fixed-Assets:Vehicle:Accumulated-Depreciation': { name: 'A.D. - Vehicle', role: 'ad' },
   'Liabilities:Loans': { group: 'ltl' }, 'Liabilities:Shareholder-Loan': { group: 'ltl' } };
-function newBooks2(name, prov, reg, date, banks, fye, rem){
+function newBooks2(name, prov, reg, date, banks, fye, rem, extra){
   var accts = banks.map(function(b){ return b.acct; }).concat(['Assets:Accounts-Receivable','Assets:Fixed-Assets:Equipment',
     'Assets:Fixed-Assets:Equipment:Original-Cost','Assets:Fixed-Assets:Equipment:Accumulated-Depreciation',
     'Assets:Fixed-Assets:Vehicle','Assets:Fixed-Assets:Vehicle:Original-Cost','Assets:Fixed-Assets:Vehicle:Accumulated-Depreciation',
@@ -8843,6 +8830,7 @@ function newBooks2(name, prov, reg, date, banks, fye, rem){
     'option "title" ' + bq(name), 'option "operating_currency" "CAD"', 'option "province" ' + bq(prov),
     'option "gst_registered" ' + bq(reg), 'option "entity" "corp"', 'option "fye" ' + bq(fye)];
   if(rem) out.push('option "payroll_remitter" ' + bq(rem));
+  Object.keys(extra || {}).forEach(function(k){ out.push('option ' + bq(k) + ' ' + bq(extra[k])); });
   out.push('');
   var uniq = accts.filter(function(a, i){ return accts.indexOf(a) === i; }), nb = STARTER_META;
   var nums = numberAccounts(uniq, function(a){ return nb[a] || {}; });
