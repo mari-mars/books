@@ -1405,6 +1405,34 @@ input[data-list]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://w
 @media(max-width:700px){.motiv{flex-wrap:wrap}.dc-scene{flex-basis:100%;min-height:90px}}
 @media print{.dc-scene{display:none}}
 </style>
+<style>
+/* deadlines and reminders: more air */
+.deadl{padding:22px 24px}
+.deadl .deadlhd{margin-bottom:12px}
+.deadl .dlnote{margin:0 0 16px;padding:8px 12px;border-radius:8px;background:var(--surface-2);color:var(--ink-2);font-size:13px}
+.deadl .dlwrap{grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:28px;align-items:start}
+.deadl .calbox{background:var(--surface-2);border-radius:14px;padding:16px 16px 14px}
+.deadl .cal{font-size:13px}
+.deadl .calhead{margin-bottom:10px}
+.deadl .calgrid{gap:4px}
+.deadl .calgrid .cd{padding:0;height:32px;display:grid;place-items:center;border-radius:8px}
+.deadl .calgrid .cw{padding:0 0 4px}
+.deadl .calkey{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;padding-top:12px;border-top:1px solid var(--rule);font-size:12px;color:var(--ink-3)}
+.deadl .calkey span{display:inline-flex;align-items:center;gap:6px}
+.deadl .calkey i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.deadl .k-tax{background:#F9D9C4}.deadl .k-payroll{background:#E3E6DA}.deadl .k-income{background:#F2D5D0}.deadl .k-mine{background:#FFF1E2;box-shadow:inset 0 0 0 1px #D9731C}
+.deadl .dllist{display:grid;gap:10px}
+.deadl .dl{grid-template-columns:54px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 14px;border:1px solid var(--rule);border-radius:12px;background:var(--surface)}
+.deadl .dl:last-child{border-bottom:1px solid var(--rule)}
+.deadl .dld{display:grid;justify-items:center;line-height:1;padding:6px 0;border-radius:10px;background:var(--surface-2)}
+.deadl .dld b{font-size:20px}
+.deadl .dld small{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-3);margin-top:3px}
+.deadl .dl.tax .dld{background:#F9D9C4}.deadl .dl.payroll .dld{background:#E3E6DA}.deadl .dl.income .dld,.deadl .dl.pay .dld{background:#F2D5D0}.deadl .dl.mine .dld{background:#FFF1E2}
+.deadl .dlt{gap:3px}
+.deadl .dlnone{padding:18px;border:1px dashed var(--rule);border-radius:12px;text-align:center}
+.deadl .dlfoot{margin:18px 0 0;padding-top:12px;border-top:1px solid var(--rule);white-space:pre-line;color:var(--ink-3)}
+@media(max-width:900px){.deadl .dlwrap{grid-template-columns:1fr}}
+</style>
 </head><body>
 
 <div class="masthead" id="masthead">
@@ -5983,11 +6011,21 @@ document.addEventListener('click', function(e){
 syncCats();
 
 var SAMPLE = [
-'; A demonstration company for Debit Cat Books: Vaskin & Daughters, a fictional bindery in Ontario, with two employees on payroll.',
+'; A demonstration company for Debit Cat Books: Vaskin & Daughters, a fictional bindery in Ontario, with two employees on payroll and its settings filled in.',
 'option "title" "Vaskin & Daughters"',
 'option "operating_currency" "CAD"',
 'option "province" "ON"',
 'option "gst_registered" "yes"',
+'option "entity" "corp"',
+'option "fye" "12-31"',
+'option "gst_frequency" "quarterly"',
+'option "payroll_remitter" "regular"',
+'option "co_bn" "123456789"',
+'option "co_gst" "123456789RT0001"',
+'option "co_rp" "123456789RP0001"',
+'option "co_address" "212 Spadina Ave"',
+'option "co_city" "Toronto"',
+'option "co_postal" "M5T 2C2"',
 '',
 '2026-09-01 open Assets:Bank:Chequing CAD',
 '2026-09-01 open Assets:Bank:Savings CAD',
@@ -7137,17 +7175,18 @@ function deadlinesCard(){
     cells.join('') + '</div></div>';
   var rows = monthList.map(function(x){
     var n = daysBetween(now, x.date);
-    return '<li class="dl ' + x.kind + (n < 0 ? ' past' : '') + '"><span class="dld num">' + esc(x.date) + '</span><span class="dlt"><b>' + esc(x.title) + '</b>' +
+    var dp = x.date.split('-');
+    return '<li class="dl ' + x.kind + (n < 0 ? ' past' : '') + '"><span class="dld num" title="' + esc(x.date) + '"><b>' + (+dp[2]) + '</b><small>' + MON3[+dp[1] - 1] + '</small></span><span class="dlt"><b>' + esc(x.title) + '</b>' +
       (x.mine !== undefined ? '<span class="muted small">Your reminder · <button type="button" class="lnk" data-form="reminder" data-arg="' + x.mine + '">Edit</button></span>' : '<span class="muted small">' + esc(x.detail) + '</span>') +
       '</span><span class="pill' + (n < 0 ? '' : n <= 7 ? ' bad' : n <= 30 ? ' warn' : '') + '">' +
       (n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n === -1 ? 'Yesterday' : n < 0 ? (-n) + ' days ago' : 'In ' + n + ' days') + '</span></li>';
   }).join('');
   var asm = deadlineAssumptions();
   return '<section class="card wide deadl"><div class="deadlhd"><h3>Deadlines and reminders</h3><button type="button" class="btn btn-sm" data-form="reminder">+ Add reminder</button></div>' +
-    (asm.length ? '<p class="muted small">Until you fill in Settings, these assume ' + esc(asm.join(', ')) + '.</p>' : '') +
-    '<div class="dlwrap">' + cal + '<ul class="dllist">' + (rows || '<li class="muted">Nothing due in ' + MON3[cm - 1] + ' ' + cy + '.</li>') + '</ul></div>' +
-    '<p class="small"><button class="lnk" data-go="set">Company settings</button> · Dates follow CRA\'s general rules. ' +
-    'A due date on a weekend or holiday moves to the next business day.</p></section>';
+    (asm.length ? '<p class="dlnote">Until you fill in Settings, these assume ' + esc(asm.join(', ')) + '.</p>' : '') +
+    '<div class="dlwrap"><div class="calbox">' + cal + '<div class="calkey"><span><i class="k-tax"></i>Sales tax</span><span><i class="k-payroll"></i>Payroll</span><span><i class="k-income"></i>Income tax</span><span><i class="k-mine"></i>Yours</span></div></div>' +
+    '<ul class="dllist">' + (rows || '<li class="dlnone muted">Nothing due in ' + MON3[cm - 1] + ' ' + cy + '.</li>') + '</ul></div>' +
+    '<p class="dlfoot small"><button class="lnk" data-go="set">Company settings</button> · Dates follow CRA\'s general rules.\nA due date on a weekend or holiday moves to the next business day.</p></section>';
 }
 document.addEventListener('click', function(e){
   var b = e.target.closest ? e.target.closest('[data-cal]') : null; if(!b) return;
