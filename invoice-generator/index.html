@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lilico Invoices</title>
+<meta name="claude:search" content="A simple invoice maker for Canadian businesses. Type straight into one invoice card: your company, the client, items, sales tax lines, notes, then press Download PDF. A single white card on pale lavender with electric violet accents and small yellow touches, like a free online invoice generator.">
+<link rel="icon" href="../favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F1EDFC,#1B1035);--card:light-dark(#fff,#261A45);--ink:light-dark(#1B1035,#F1EDFC);--mut:light-dark(#655c7a,#b9b0d2);--line:light-dark(#d8d1ee,#3d3063);--fld:light-dark(#fff,#1B1035);--pu:#834DFB;--ye:#F0E100;--dk:#1B1035}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--pu);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.wrap{max-width:880px;margin:auto;padding:28px 16px 40px}
+h1{margin:0 0 16px;font-size:clamp(30px,5vw,44px);line-height:1.05;font-weight:800}
+.card{background:var(--card);border-radius:28px;padding:clamp(16px,4vw,32px);box-shadow:0 18px 50px rgba(27,16,53,.14);border-top:10px solid var(--pu)}
+.g{display:grid;gap:14px 18px;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:18px}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:640px){.g,.g3{grid-template-columns:minmax(0,1fr)}.g.keep{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}textarea{min-height:96px}.up span:last-child{font-size:12px}}
+label.f{display:grid;gap:5px;font-size:13px;font-weight:600}
+input,select,textarea{font-size:16px;min-height:46px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--fld);width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--pu);outline:0}
+textarea{resize:vertical;min-height:118px}
+::placeholder{color:#9b929c}
+.up{display:flex;align-items:center;gap:12px;min-height:46px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer;font-size:13px;color:var(--mut)}
+.up b{color:var(--ink);text-decoration:underline}
+.up img{max-height:44px;max-width:110px}
+.up:focus-within{outline:3px solid var(--pu)}
+.band{background:light-dark(#F1EDFC,#1B1035);margin:0 calc(-1*clamp(16px,4vw,32px)) 22px;padding:14px clamp(16px,4vw,32px)}
+.it,.ih{display:grid;grid-template-columns:minmax(0,1fr) 40px 100px 70px 100px 40px;gap:8px;align-items:center;margin-bottom:6px}
+.ih{font-size:12px;font-weight:600;margin-bottom:4px}
+.ih span:nth-child(2){text-align:center}.ih span:nth-child(5){text-align:right}
+.it input{min-height:40px;padding:7px 10px}
+.it .tx{display:flex;justify-content:center}
+.it .tx input{width:18px;min-height:18px;accent-color:var(--pu)}
+.it .amt{text-align:right;font-weight:700;font-size:15px}
+.x{width:40px;height:40px;border:0;border-radius:50%;background:light-dark(#F1EDFC,#1B1035);font-size:18px;line-height:1}
+.band .x{background:transparent;color:var(--mut)}.band .x:hover{background:var(--dk);color:var(--ye)}
+.it .m{display:none}
+@media(max-width:640px){.ih{display:none}.it{grid-template-columns:58px minmax(0,1fr) 72px 40px;gap:6px;padding:10px 0;margin:0;border-bottom:1px solid var(--line)}.it .d{grid-column:1/-1}.it .tx{grid-row:2;grid-column:1;gap:5px;align-items:center;font-size:13px;justify-content:flex-start}.it .m{display:inline}.it .r{grid-row:2;grid-column:2}.it .q{grid-row:2;grid-column:3}.it .x{grid-row:2;grid-column:4}.it .amt{grid-row:3;grid-column:1/-1}}
+.add{margin-top:6px;min-height:40px;padding:0 16px;border:0;border-radius:999px;background:var(--pu);color:#fff;font-weight:600;font-size:14px}
+.lab{font-size:13px;font-weight:600;display:block;margin-bottom:5px}
+.tot input,.tot select{min-height:40px;padding:7px 10px}.tot .x{background:transparent;color:var(--mut)}
+.bot{display:grid;gap:18px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media(max-width:640px){.bot{grid-template-columns:minmax(0,1fr)}}
+.bot .l{display:grid;gap:14px}
+.tot{display:grid;gap:10px;align-content:start}
+.tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.tr b{font-size:15px}
+.taxr{display:grid;grid-template-columns:minmax(0,1fr) 92px 96px 46px;gap:8px;align-items:center}
+.taxr span{text-align:right;font-size:14px}
+.dr{display:grid;grid-template-columns:minmax(0,1fr) 92px 64px 96px;gap:8px;align-items:center;font-size:14px}.dr.dep{grid-template-columns:minmax(0,1fr) 120px 96px}.dr>span:last-child{text-align:right}.dr select{padding:8px}
+.tr.big{border-top:2px solid var(--ink);padding-top:12px;font-size:17px;font-weight:800}
+.tr.big b{font-size:22px}
+.link{background:none;border:0;padding:0;color:var(--pu);font-weight:600;font-size:13px;text-decoration:underline;justify-self:start}
+.btns{display:flex;gap:10px;margin-top:26px}
+@media(max-width:640px){.btns{gap:8px}.btns .go,.btns .nw{min-height:52px;white-space:nowrap}.wrap{padding:18px 10px 30px}.card{border-radius:22px}.dr{grid-template-columns:minmax(0,1fr) 76px 58px 84px;gap:6px}.dr.dep{grid-template-columns:minmax(0,1fr) 100px 84px}.taxr{grid-template-columns:minmax(0,1fr) 76px 84px 40px;gap:6px}.tr.big b{font-size:20px}}
+@media(max-width:640px){
+.dr,.dr.dep{grid-template-columns:minmax(0,1fr) auto;gap:6px 8px}
+.dr>span:first-child{grid-row:1;grid-column:1}.dr>span:last-child{grid-row:1;grid-column:2}
+.dr input{grid-row:2;grid-column:1}.dr select{grid-row:2;grid-column:2;width:72px}.dr.dep input{grid-column:1/-1}
+.taxr{grid-template-columns:minmax(0,1fr) 72px 40px;gap:6px}.taxr span{grid-row:2;grid-column:1/-1;margin-top:-2px}
+.btns .go,.btns .nw{flex:1 1 0;font-size:14px;padding:0 6px;min-width:0}
+}
+.nw{flex:1;min-height:56px;border:2px solid var(--pu);border-radius:999px;background:transparent;color:var(--pu);font-size:17px;font-weight:700}
+.nw:hover{background:light-dark(#F1EDFC,#1B1035)}
+.go{display:block;flex:2;min-height:56px;border:0;border-radius:999px;background:var(--pu);color:#fff;font-size:18px;font-weight:700}
+.go:hover{background:#1B1035;color:var(--ye)}
+.more{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+.more button,.more label{min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:transparent;font-size:14px;font-weight:600;display:inline-flex;align-items:center;cursor:pointer}
+.more label:focus-within{outline:3px solid var(--pu)}
+#msg{text-align:center;font-weight:600;color:var(--pu);min-height:24px;margin-top:10px}
+#msg.bad{color:#C0392B}
+.sig{display:block;text-align:center;margin-top:22px;font-size:13px;font-weight:700;color:var(--pu);text-decoration:none}
+.note{text-align:center;font-size:12px;color:var(--mut);white-space:pre-line;margin-top:10px}
+</style>
+<div class="wrap">
+<h1>Invoice</h1>
+<form class="card" id="ed" autocomplete="off">
+ <div class="g keep">
+  <label class="f">Invoice number<input id="i-num" data-k="inv.number" placeholder="INV-0001"></label>
+  <div><span class="lab">Logo</span><label class="up"><span id="logoPv">&uarr;</span><span><b>Upload file</b><br>PNG or JPG</span><input id="logo" type="file" accept="image/png,image/jpeg,image/webp" hidden></label></div>
+ </div>
+ <div class="g">
+  <label class="f">Your company details<textarea id="b-det" data-k="biz.details" placeholder="Company name&#10;Address&#10;Email, phone&#10;GST/HST No. 123456789 RT0001"></textarea></label>
+  <label class="f">Bill to<textarea id="c-det" data-k="client.details" placeholder="Client name&#10;Address&#10;Email"></textarea></label>
+ </div>
+ <div class="g keep">
+  <label class="f">Invoice date<input id="i-date" data-k="inv.date" type="date"></label>
+  <label class="f">Due date<input id="i-due" data-k="inv.due" type="date"></label>
+ </div>
+
+ <div class="band">
+  <div id="items"></div>
+  <button class="add" id="addItem" type="button">+ Add item</button>
+ </div>
+
+ <div class="bot">
+  <div class="l">
+   <label class="f">Notes / payment terms<textarea id="notes" data-k="notes" placeholder="Payment is due within 30 days"></textarea></label>
+   <label class="f">How to pay<textarea id="pay" data-k="pay" placeholder="Interac e-Transfer to you@email.com"></textarea></label>
+  </div>
+  <div class="tot">
+   <div class="tr"><span>Subtotal</span><b id="sub">$0.00</b></div>
+   <div class="dr"><span>Discount</span><input id="d-v" data-k="disc.v" type="number" step="any" min="0" inputmode="decimal" placeholder="0" aria-label="Discount"><select id="d-k" data-k="disc.k" aria-label="Discount type"><option value="%">%</option><option value="$">$</option></select><span id="d-a">$0.00</span></div>
+   <div id="taxes"></div>
+   <button class="link" id="addTax" type="button">+ Add tax line</button>
+   <div class="tr"><span>Total</span><b id="total">$0.00</b></div>
+   <div class="dr dep"><span>Deposit paid</span><input id="dep" data-k="dep" type="number" step="any" min="0" inputmode="decimal" placeholder="0.00" aria-label="Deposit paid"><span id="dep-a">$0.00</span></div>
+   <div class="tr big"><span>Balance due (CAD)</span><b id="bal">$0.00</b></div>
+  </div>
+ </div>
+
+ <div class="btns">
+  <button class="go" id="pdf" type="button">Download PDF</button>
+  <button class="nw" id="new" type="button">New invoice</button>
+ </div>
+ <div id="msg" role="status" aria-live="polite"></div>
+ <a class="sig" href="https://lilico.ca" target="_blank" rel="noopener">Made with Lilico Academy</a>
+</form>
+<div class="note">Everything you type stays in your browser.</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const PROV={AB:['Alberta',[['GST',5]]],BC:['British Columbia',[['GST',5],['PST',7]]],MB:['Manitoba',[['GST',5],['RST',7]]],NB:['New Brunswick',[['HST',15]]],NL:['Newfoundland and Labrador',[['HST',15]]],NS:['Nova Scotia',[['HST',14]]],NT:['Northwest Territories',[['GST',5]]],NU:['Nunavut',[['GST',5]]],ON:['Ontario',[['HST',13]]],PE:['Prince Edward Island',[['HST',15]]],QC:['Quebec',[['GST',5],['QST',9.975]]],SK:['Saskatchewan',[['GST',5],['PST',6]]],YT:['Yukon',[['GST',5]]],NONE:['No sales tax',[]]};
+const KD='lilico-inv3-draft';
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today=()=>iso(new Date());
+const pd=s=>{const[y,m,d]=(s||'').split('-').map(Number);return y?new Date(y,m-1,d):null};
+const addDays=(s,n)=>{const d=pd(s)||new Date();d.setDate(d.getDate()+n);return iso(d)};
+const fd=s=>{const d=pd(s);return d?d.toLocaleDateString('en-CA',{year:'numeric',month:'long',day:'numeric'}):''};
+const money=n=>new Intl.NumberFormat('en-CA',{style:'currency',currency:'CAD'}).format(n||0);
+const r2=n=>Math.round((n+Number.EPSILON)*100)/100;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const say=(t,bad)=>{const m=$('#msg');m.textContent=t;m.className=bad?'bad':'';clearTimeout(say.t);say.t=setTimeout(()=>m.textContent='',6000)};
+const taxesFor=p=>(PROV[p]||PROV.NONE)[1].map(([n,r])=>({n,r}));
+const qty=i=>i.q===''||i.q==null?1:(+i.q||0);
+const amt=i=>qty(i)*(+i.r||0);
+
+function blank(){return{v:3,biz:{details:'',logo:'',lw:0,lh:0},client:{details:''},inv:{number:'',po:'',date:'',due:''},
+ items:[{d:'',q:'',r:'',t:true}],disc:{v:'',k:'%'},dep:'',prov:'',taxes:[{n:'',r:''}],notes:'',pay:''}}
+function nextNum(n){const m=String(n||'').match(/^(.*?)(\d+)(\D*)$/);if(!m)return(n||'INV')+'-2';return m[1]+String(+m[2]+1).padStart(m[2].length,'0')+m[3]}
+
+let S;
+const calc=()=>{const sub=r2(S.items.reduce((a,i)=>a+amt(i),0));const dv=Math.max(+S.disc.v||0,0);const d=r2(Math.min(S.disc.k==='%'?sub*Math.min(dv,100)/100:dv,Math.max(sub,0)));const net=r2(sub-d);const tb=S.items.filter(i=>i.t).reduce((a,i)=>a+amt(i),0);const base=sub?r2(tb*net/sub):0;const tx=S.taxes.filter(t=>t.n||+t.r).map(t=>({n:t.n,r:+t.r||0,a:r2(base*(+t.r||0)/100)}));const total=r2(net+tx.reduce((a,t)=>a+t.a,0));const dep=r2(Math.max(+S.dep||0,0));return{sub,d,net,tx,total,dep,bal:r2(total-dep)}};
+
+function fill(){
+ document.querySelectorAll('[data-k]').forEach(e=>{const[a,b]=e.dataset.k.split('.');e.value=(b?S[a][b]:S[a])??''});
+ drawItems();drawTaxes();drawLogo();totals();
+}
+function drawItems(){
+ $('#items').innerHTML='<div class="ih" aria-hidden="true"><span>Item description</span><span>Tax</span><span>Unit cost</span><span>Qty</span><span>Amount</span><span></span></div>'+S.items.map((it,i)=>`<div class="it">
+  <input class="d" id="it-d-${i}" data-i="${i}" data-f="d" value="${esc(it.d)}" aria-label="Item ${i+1} description" placeholder="Description">
+  <label class="tx" title="Taxable"><input id="it-t-${i}" data-i="${i}" data-f="t" type="checkbox" ${it.t?'checked':''} aria-label="Item ${i+1} taxable"><span class="m">Tax</span></label>
+  <input class="r" id="it-r-${i}" data-i="${i}" data-f="r" type="number" step="any" inputmode="decimal" placeholder="Unit cost" value="${esc(it.r)}" aria-label="Unit cost">
+  <input class="q" id="it-q-${i}" data-i="${i}" data-f="q" type="number" step="any" min="0" inputmode="decimal" placeholder="Qty" value="${esc(it.q)}" aria-label="Quantity">
+  <span class="amt" id="it-a-${i}">${money(amt(it))}</span>
+  <button class="x" type="button" data-del="${i}" aria-label="Remove item ${i+1}">&times;</button></div>`).join('');
+}
+function drawTaxes(){
+ $('#taxes').innerHTML=S.taxes.map((t,i)=>`<div class="taxr">
+  <input id="tx-n-${i}" data-ti="${i}" data-f="n" value="${esc(t.n)}" placeholder="HST" aria-label="Tax name">
+  <input id="tx-r-${i}" data-ti="${i}" data-f="r" type="number" step="any" min="0" inputmode="decimal" value="${esc(t.r)}" placeholder="%" aria-label="Tax rate percent">
+  <span id="tx-a-${i}"></span>
+  <button class="x" type="button" data-tdel="${i}" aria-label="Remove tax line">&times;</button></div>`).join('');
+}
+function drawLogo(){$('#logoPv').innerHTML=S.biz.logo?`<img alt="Your logo" src="${esc(S.biz.logo)}">`:'&uarr;'}
+function totals(){
+ const c=calc();$('#sub').textContent=money(c.sub);$('#total').textContent=money(c.total);$('#d-a').textContent=c.d?'−'+money(c.d):money(0);$('#dep-a').textContent=c.dep?'−'+money(c.dep):money(0);$('#bal').textContent=money(c.bal);
+ c.tx.forEach((t,i)=>{const e=document.getElementById('tx-a-'+i);if(e)e.textContent=money(t.a)});
+ S.items.forEach((it,i)=>{const e=document.getElementById('it-a-'+i);if(e)e.textContent=money(amt(it))});
+}
+let st;const persist=()=>{clearTimeout(st);st=setTimeout(()=>{ls.set(KD,S)},300)};
+const changed=()=>{totals();persist()};
+
+$('#ed').addEventListener('submit',e=>e.preventDefault());
+$('#ed').addEventListener('input',e=>{
+ const t=e.target;
+ if(t.dataset.k){const[a,b]=t.dataset.k.split('.');if(b)S[a][b]=t.value;else S[a]=t.value;
+  if(t.id==='i-date'&&S.inv.date&&!S.inv.due){S.inv.due=addDays(S.inv.date,30);$('#i-due').value=S.inv.due}}
+ else if(t.dataset.i!=null){S.items[+t.dataset.i][t.dataset.f]=t.type==='checkbox'?t.checked:t.value}
+ else if(t.dataset.ti!=null){S.taxes[+t.dataset.ti][t.dataset.f]=t.value}
+ changed();
+});
+$('#ed').addEventListener('click',e=>{
+ const d=e.target.closest('[data-del]'),td=e.target.closest('[data-tdel]');
+ if(d){S.items.splice(+d.dataset.del,1);if(!S.items.length)S.items.push({d:'',q:'',r:'',t:true});drawItems();changed()}
+ if(td){S.taxes.splice(+td.dataset.tdel,1);drawTaxes();changed()}
+});
+$('#addItem').onclick=()=>{S.items.push({d:'',q:'',r:'',t:true});drawItems();changed();document.getElementById('it-d-'+(S.items.length-1)).focus()};
+$('#addTax').onclick=()=>{S.taxes.push({n:'',r:''});drawTaxes();changed()};
+
+$('#logo').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>5e6)return say('Logo must be under 5 MB.',1);const img=new Image();img.onload=()=>{const k=Math.min(1,500/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);S.biz.logo=c.toDataURL('image/png');S.biz.lw=c.width;S.biz.lh=c.height;URL.revokeObjectURL(img.src);drawLogo();changed()};img.onerror=()=>say('That image could not be read. Try a PNG or JPG.',1);img.src=URL.createObjectURL(f)};
+
+$('#new').onclick=()=>{S=blank();fill();persist();say('New invoice started.')};
+
+const dlP=window.claude?.use?window.claude.use('downloads').catch(()=>null):Promise.resolve(null);
+const fname=(s,ext)=>(s.replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim()||'Invoice')+ext;
+const firstLine=s=>(s||'').split('\n')[0].trim();
+async function saveBlob(name,blob){
+ const dl=window.claude?await Promise.race([dlP,new Promise(r=>setTimeout(()=>r(null),4000))]):null;
+ if(dl){try{await dl.save({filename:name,data:blob})}catch(e){await dl.save({filename:name,data:new Uint8Array(await blob.arrayBuffer())})}return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+
+function makePdf(){
+ const{jsPDF}=window.jspdf;const doc=new jsPDF({unit:'pt',format:'letter'});
+ const W=612,H=792,M=48,pu=[131,77,251],c=calc(),v=S.inv;
+ const font=(w,s,col)=>{doc.setFont('helvetica',w);doc.setFontSize(s);doc.setTextColor(...(col||[27,16,53]))};
+ const bar=()=>{doc.setFillColor(...pu);doc.rect(0,0,W,10,'F')};
+ const block=(txt,x,y)=>{const ls=(txt||'').split('\n').map(s=>s.trim()).filter(Boolean);if(ls.length){font('bold',12.5);doc.text(ls[0],x,y);y+=17}font('normal',9.5,[92,84,89]);for(const l of ls.slice(1)){doc.text(l,x,y);y+=13}return y};
+ bar();let ly=48;const b=S.biz;
+ if(b.logo&&b.lw){let h=52,w=h*b.lw/b.lh;if(w>160){w=160;h=w*b.lh/b.lw}doc.addImage(b.logo,'PNG',M,ly,w,h);ly+=h+18}else ly+=6;
+ ly=block(b.details,M,ly+4);
+ font('bold',28,pu);doc.text('INVOICE',W-M,72,{align:'right'});
+ let ry=96;const meta=[['Invoice no.',v.number],['Date',fd(v.date)],['Due date',fd(v.due)]];
+ for(const[k,x]of meta){if(!x)continue;font('normal',9.5,[125,116,121]);doc.text(k,W-M-190,ry);font('bold',9.5);doc.text(String(x),W-M,ry,{align:'right'});ry+=15}
+ let y=Math.max(ly,ry)+16;
+ font('bold',8.5,pu);doc.text('BILL TO',M,y);y=block(S.client.details,M,y+16)+14;
+ const cR=390,cQ=455,cA=W-M;
+ const head=()=>{doc.setFillColor(27,16,53);doc.rect(M,y,W-2*M,22,'F');font('bold',9,[255,255,255]);doc.text('Description',M+8,y+14.5);doc.text('Unit cost',cR,y+14.5,{align:'right'});doc.text('Qty',cQ,y+14.5,{align:'right'});doc.text('Amount',cA-8,y+14.5,{align:'right'});y+=22};
+ head();
+ for(const it of S.items.filter(i=>i.d||amt(i))){
+  const lines=doc.splitTextToSize((it.d||'')+(it.t||!S.taxes.length?'':' (no tax)'),cR-M-80);const h=Math.max(1,lines.length)*12+12;
+  if(y+h>H-80){doc.addPage();bar();y=M;head()}
+  font('normal',9.5);doc.text(lines,M+8,y+15);
+  doc.text(money(+it.r),cR,y+15,{align:'right'});doc.text(String(qty(it)),cQ,y+15,{align:'right'});doc.text(money(amt(it)),cA-8,y+15,{align:'right'});
+  y+=h;doc.setDrawColor(230,225,228);doc.line(M,y,W-M,y);
+ }
+ if(y+110+c.tx.length*16>H-70){doc.addPage();bar();y=M}
+ y+=20;const lx=W-M-230;
+ font('normal',10);doc.text('Subtotal',lx,y);doc.text(money(c.sub),cA-8,y,{align:'right'});y+=16;
+ if(c.d){doc.text(S.disc.k==='%'?`Discount ${+S.disc.v}%`:'Discount',lx,y);doc.text('-'+money(c.d),cA-8,y,{align:'right'});y+=16}
+ for(const t of c.tx){doc.text(`${t.n} ${+t.r}%`,lx,y);doc.text(money(t.a),cA-8,y,{align:'right'});y+=16}
+ if(c.dep){font('bold',10);doc.text('Total',lx,y);doc.text(money(c.total),cA-8,y,{align:'right'});y+=16;font('normal',10);doc.text('Deposit paid',lx,y);doc.text('-'+money(c.dep),cA-8,y,{align:'right'});y+=16}
+ doc.setFillColor(...pu);doc.roundedRect(lx-8,y-4,W-M-lx+8,26,5,5,'F');font('bold',11.5,[255,255,255]);doc.text(c.dep?'Balance due (CAD)':'Total due (CAD)',lx,y+13);doc.text(money(c.bal),cA-8,y+13,{align:'right'});y+=48;
+ for(const[lab,txt]of[['NOTES / PAYMENT TERMS',S.notes],['HOW TO PAY',S.pay]]){if(!txt)continue;const lines=doc.splitTextToSize(txt,W-2*M);if(y+lines.length*13+20>H-60){doc.addPage();bar();y=M}font('bold',8.5,pu);doc.text(lab,M,y);y+=14;font('normal',9.5,[60,55,58]);doc.text(lines,M,y);y+=lines.length*13+14}
+ const n=doc.getNumberOfPages(),nm=firstLine(b.details);
+ for(let p=1;p<=n;p++){doc.setPage(p);font('normal',8,[150,145,150]);doc.text(`${nm}${nm?'  ·  ':''}Invoice ${v.number||''}`,M,H-30);doc.text(`Page ${p} of ${n}`,W-M,H-30,{align:'right'});font('bold',7.5,pu);const sg='Made with Lilico Academy';doc.textWithLink(sg,(W-doc.getTextWidth(sg))/2,H-16,{url:'https://lilico.ca'})}
+ return doc.output('blob');
+}
+$('#pdf').onclick=async()=>{
+ if(!window.jspdf)return say('The PDF tool did not load. Check your connection and reload the page.',1);
+ if(!S.items.some(i=>amt(i)))return say('Add at least one item with a cost first.',1);
+ try{await saveBlob(fname(`Invoice ${S.inv.number} ${firstLine(S.client.details)}`,'.pdf'),makePdf());say('PDF downloaded.')}catch(e){say('The download was cancelled or blocked.',1)}
+};
+
+function norm(d){const s=blank();return{v:3,biz:{...s.biz,...d.biz,details:String(d.biz?.details??s.biz.details)},client:{details:String(d.client?.details??'')},inv:{...s.inv,...d.inv},items:(d.items||[]).map(i=>({d:String(i.d??''),q:i.q??1,r:i.r??'',t:i.t!==false})),disc:{v:d.disc?.v??'',k:d.disc?.k==='$'?'$':'%'},dep:d.dep??'',prov:PROV[d.prov]?d.prov:'ON',taxes:Array.isArray(d.taxes)?d.taxes.map(t=>({n:String(t.n??''),r:t.r??0})):s.taxes,pay:String(d.pay??''),notes:String(d.notes??'')}}
+let started=false;
+function start(d){if(started)return;started=true;const dr=d&&d.v===3?d:ls.get(KD);S=dr&&dr.v===3?norm(dr):blank();if(!S.items.length)S.items.push({d:'',q:'',r:'',t:true});if(!S.taxes.length)S.taxes.push({n:'',r:''});fill()}
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>S);
+if(hot?.ready)hot.ready(start);
+setTimeout(()=>start(hot?.data??null),hot?.ready?1500:0);
+}
+</script>
+</body>
+</html>
