@@ -28,6 +28,12 @@ section{position:relative}
 .num{font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<style>
+.sitelink{display:inline-flex;align-items:center;min-height:30px;padding:3px 11px;border-radius:999px;font-family:inherit;font-weight:600;font-size:12.5px;line-height:1.2;color:inherit;text-decoration:none;border:1px solid color-mix(in srgb,currentColor 35%,transparent);white-space:nowrap;background:transparent}
+.sitelink:hover,.sitelink:focus-visible{border-color:currentColor;outline:none}
+@media print{.sitelink{display:none}}
+.hrow.top .sitelink{margin-bottom:14px}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="rough" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency=".04" numOctaves="3" seed="4"/><feDisplacementMap in="SourceGraphic" scale="9"/></filter></defs></svg>
@@ -55,7 +61,7 @@ details[open]{display:grid;gap:12px}
 .answer .take b{color:var(--red)}
 </style>
 <section class="band"><div class="wrap">
-  <div class="hrow top"><div><h1>Salary or dividends?</h1>
+  <div class="hrow top"><div><a class="sitelink" href="https://lilico.academy/" title="Back to lilico.academy">&larr; lilico.academy</a><h1>Salary or dividends?</h1>
   <p class="soft" style="margin-top:10px;max-width:52ch">For owners of a Canadian-controlled private corporation. Enter how much you want to take out of the company. The app finds the split with the least tax.</p></div><div class="decor" aria-hidden="true"><svg viewBox="0 0 260 150" width="260" height="150">
 <g fill="none" stroke="var(--ink)" stroke-linecap="round"><path d="M10 52q14-14 26 0q12-16 28-4" stroke-width="3.2"/><path d="M62 70q9-9 17 0q8-10 18-3" stroke-width="2.4"/></g><circle cx="58" cy="48" r="2.4" fill="#d7261e"/>
 <circle cx="180" cy="70" r="62" fill="#d7261e" filter="url(#rough)"/>

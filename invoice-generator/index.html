@@ -18,6 +18,12 @@ button{cursor:pointer}
 :focus-visible{outline:3px solid var(--pu);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<style>
+.sitelink{display:inline-flex;align-items:center;min-height:30px;padding:3px 11px;border-radius:999px;font-family:inherit;font-weight:600;font-size:12.5px;line-height:1.2;color:inherit;text-decoration:none;border:1px solid color-mix(in srgb,currentColor 35%,transparent);white-space:nowrap;background:transparent}
+.sitelink:hover,.sitelink:focus-visible{border-color:currentColor;outline:none}
+@media print{.sitelink{display:none}}
+.backrow{margin:0 0 14px}
+</style>
 </head>
 <body>
 
@@ -87,6 +93,7 @@ textarea{resize:vertical;min-height:118px}
 .note{text-align:center;font-size:12px;color:var(--mut);white-space:pre-line;margin-top:10px}
 </style>
 <div class="wrap">
+<p class="backrow"><a class="sitelink" href="https://lilico.academy/" title="Back to lilico.academy">&larr; lilico.academy</a></p>
 <h1><span class="ico" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="2.5" y="2.5" width="59" height="59" rx="16" fill="#fff" stroke="#834DFB" stroke-width="3"/><ellipse cx="17" cy="40" rx="6.4" ry="8.4" transform="rotate(-6 17 40)" fill="#834DFB"/><ellipse cx="45" cy="25" rx="9" ry="10.5" transform="rotate(6 45 25)" fill="#834DFB"/><path d="M26.5 35c0 5.5 7 5.5 7 0" transform="rotate(-25 30 37)" fill="none" stroke="#834DFB" stroke-width="4.2" stroke-linecap="round"/></svg></span>Invoice</h1>
 <form class="card" id="ed" autocomplete="off">
  <div class="g keep">

@@ -9,6 +9,11 @@
 <link rel="shortcut icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<style>
+.sitelink{display:inline-flex;align-items:center;min-height:30px;padding:3px 11px;border-radius:999px;font-family:inherit;font-weight:600;font-size:12.5px;line-height:1.2;color:inherit;text-decoration:none;border:1px solid color-mix(in srgb,currentColor 35%,transparent);white-space:nowrap;background:transparent}
+.sitelink:hover,.sitelink:focus-visible{border-color:currentColor;outline:none}
+@media print{.sitelink{display:none}}
+</style>
 </head><body>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -393,6 +398,7 @@ tr.rowhover:hover .aname{background:var(--surface-2)}
       <span class="sub">Beancount reports</span>
     </div>
     <div class="mast-right">
+      <a class="sitelink" href="https://lilico.academy/" title="Back to lilico.academy">&larr; lilico.academy</a>
       <div class="filechip" id="filechip" hidden>
         <span class="fname" id="fname">—</span>
         <span class="fmeta" id="fmeta"></span>
