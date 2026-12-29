@@ -1435,6 +1435,7 @@ input[data-list]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://w
 </style>
 <style>
 .sitelink{display:inline-flex;align-items:center;min-height:30px;padding:3px 11px;border-radius:999px;font-size:12.5px;font-weight:600;color:#F6EEE1;text-decoration:none;border:1px solid rgba(246,238,225,.35);white-space:nowrap}
+.sitelink[hidden],.mast-right:has(#homeBtn:not([hidden])) .sitelink{display:none}
 .sitelink:hover,.sitelink:focus-visible{border-color:#F6EEE1;background:rgba(255,255,255,.08);outline:none}
 @media print{.sitelink{display:none}}
 </style>
@@ -12815,9 +12816,12 @@ function openRoute(r){
 loadText = (function(base){ return function(){
   var out = base.apply(this, arguments);
   if(LEDGER) routeSet(FILENAME === 'sample.beancount' ? 'sample' : 'main', routeNow() !== '');
+  siteLink();
   return out;
 }; })(loadText);
-goHome = (function(base){ return function(){ var out = base.apply(this, arguments); routeSet('', false); return out; }; })(goHome);
+goHome = (function(base){ return function(){ var out = base.apply(this, arguments); routeSet('', false); siteLink(); return out; }; })(goHome);
+/* the link back to lilico.academy shows on the start page only */
+function siteLink(){ var a = document.querySelector('.sitelink'); if(a) a.hidden = !!(LEDGER && $('homeBtn') && !$('homeBtn').hidden); }
 window.addEventListener('popstate', function(){ openRoute(routeNow()); window.scrollTo && window.scrollTo(0, 0); });
 openRoute(routeNow());
 </script>
