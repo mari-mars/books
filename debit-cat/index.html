@@ -8216,9 +8216,11 @@ function renderImport(){
     '<p class="muted small">Download transactions from your bank as CSV, then choose the file or paste it here. Nothing leaves this page. ' +
     'Transactions you already imported into the same account are skipped, so nothing comes in twice.</p>' +
     '<div class="fgrid"><label>Into account<select class="in" name="impAcct">' +
+      (banks.length ? '' : '<option value="" selected disabled>Choose an account</option>') +
       banks.map(function(a){ return '<option value="' + esc(a) + '"' + (a === IMP_ACCT ? ' selected' : '') + '>' + esc(nice(a)) + '</option>'; }).join('') +
       '<option value="__new__">+ Add a bank or credit card account</option></select></label>' +
     '<label>CSV file<input class="in" type="file" id="impFile" accept=".csv,.txt,text/csv,text/plain"></label></div>' +
+    '<p class="small"><button type="button" class="lnk" data-form="bankacct">+ Add a bank or credit card account</button></p>' +
     '<details><summary class="small">Or paste the rows</summary><textarea class="in" id="impText" rows="5" placeholder="Date,Description,Amount"></textarea>' +
     '<p><button class="btn btn-sm" id="impPaste">Read pasted rows</button></p></details>';
   if(IMPORT) html += importMapping();
