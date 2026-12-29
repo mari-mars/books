@@ -1433,6 +1433,11 @@ input[data-list]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://w
 .deadl .dlfoot{margin:18px 0 0;padding-top:12px;border-top:1px solid var(--rule);white-space:pre-line;color:var(--ink-3)}
 @media(max-width:900px){.deadl .dlwrap{grid-template-columns:1fr}}
 </style>
+<style>
+.sitelink{display:inline-flex;align-items:center;min-height:30px;padding:3px 11px;border-radius:999px;font-size:12.5px;font-weight:600;color:#F6EEE1;text-decoration:none;border:1px solid rgba(246,238,225,.35);white-space:nowrap}
+.sitelink:hover,.sitelink:focus-visible{border-color:#F6EEE1;background:rgba(255,255,255,.08);outline:none}
+@media print{.sitelink{display:none}}
+</style>
 </head><body>
 
 <div class="masthead" id="masthead">
@@ -1443,6 +1448,7 @@ input[data-list]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://w
       <span class="sub">Bookkeeping</span></div>
     </div>
     <div class="mast-right">
+      <a class="sitelink" href="https://lilico.academy/" title="Back to lilico.academy">&larr; lilico.academy</a>
       <div class="filechip" id="filechip" hidden>
         <span class="fname" id="fname">—</span>
         <span class="fmeta" id="fmeta"></span>
@@ -3528,6 +3534,23 @@ if(window.claude && window.claude.use){
     DOWNLOADS = d;
     setSaveItems(true);
   }).catch(function(){});
+} else {
+  /* on the website: save through the browser's own download */
+  DOWNLOADS = { save: function(o){
+    return new Promise(function(resolve, reject){
+      try{
+        var d = o.data, name = String(o.filename || 'file'), ext = (name.split('.').pop() || '').toLowerCase();
+        var type = { pdf: 'application/pdf', json: 'application/json', csv: 'text/csv', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', txt: 'text/plain', beancount: 'text/plain', bean: 'text/plain' }[ext] || 'application/octet-stream';
+        if(typeof d === 'string' && (ext === 'pdf' || ext === 'xlsx')){ var u = new Uint8Array(d.length); for(var i = 0; i < d.length; i++) u[i] = d.charCodeAt(i) & 255; d = u; }
+        var blob = d instanceof Blob ? d : new Blob([d], { type: type });
+        var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.style.display = 'none';
+        document.body.appendChild(a); a.click();
+        setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+        resolve();
+      }catch(e){ reject(e); }
+    });
+  } };
+  setSaveItems(true);
 }
 document.addEventListener('click', function(e){
   var w = e.target.closest ? e.target.closest('.menuwrap') : null;
