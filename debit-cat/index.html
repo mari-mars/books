@@ -1439,6 +1439,11 @@ input[data-list]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://w
 .sitelink:hover,.sitelink:focus-visible{border-color:#F6EEE1;background:rgba(255,255,255,.08);outline:none}
 @media print{.sitelink{display:none}}
 </style>
+<style>
+.probcard{max-width:560px}
+.probcard textarea{width:100%;margin:6px 0 12px;font-size:14px;line-height:1.45}
+.probbtns{display:flex;flex-wrap:wrap;gap:8px}
+</style>
 </head><body>
 
 <div class="masthead" id="masthead">
@@ -9818,8 +9823,33 @@ function problemMailto(){
     '(Please leave out passwords and client details. Screenshots help.)';
   return 'mailto:contact@lilico.ca?subject=' + encodeURIComponent('Debit Cat Books: problem report') + '&body=' + encodeURIComponent(body);
 }
+/* a mailto link opens nothing on computers without an email app, so the report opens in a panel with ways to send it */
+var PROBLEM_TO = 'contact@lilico.ca', PROBLEM_SUBJ = 'Debit Cat Books: problem report';
+function problemBody(){ return decodeURIComponent(problemMailto().split('&body=')[1] || ''); }
+function openProblem(){
+  closeSupport();
+  var body = problemBody(), q = function(x){ return encodeURIComponent(x); };
+  var el = document.createElement('div'); el.id = 'supportPanel'; el.className = 'suppanel'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Report a problem');
+  el.innerHTML = '<div class="supcard probcard">' + popDeco() +
+    '<h3>Report a problem</h3><p class="small" style="white-space:pre-line">Fill in what happened, then send it to <b>' + PROBLEM_TO + '</b>.\nPlease leave out passwords and client details.</p>' +
+    '<textarea class="in" id="probText" rows="11">' + esc(body) + '</textarea>' +
+    '<div class="probbtns"><button type="button" class="btn btn-sm btn-primary" data-probcopy>Copy report</button>' +
+    '<a class="btn btn-sm" data-probsend="gmail" target="_blank" rel="noopener" href="#">Open in Gmail</a>' +
+    '<a class="btn btn-sm" data-probsend="outlook" target="_blank" rel="noopener" href="#">Open in Outlook</a>' +
+    '<a class="btn btn-sm" data-probsend="mail" href="#">Email app</a></div>' +
+    '<p class="small muted" id="probNote" aria-live="polite"></p>' +
+    '<p class="r"><button type="button" class="btn btn-sm" data-supclose>Close</button></p></div>';
+  document.body.appendChild(el);
+  var ta = $('probText'); if(ta) try{ ta.focus(); ta.setSelectionRange(15, 15); }catch(e){}
+}
+function problemHref(kind){
+  var t = ($('probText') || {}).value || problemBody(), q = encodeURIComponent;
+  if(kind === 'gmail') return 'https://mail.google.com/mail/?view=cm&fs=1&to=' + q(PROBLEM_TO) + '&su=' + q(PROBLEM_SUBJ) + '&body=' + q(t);
+  if(kind === 'outlook') return 'https://outlook.office.com/mail/deeplink/compose?to=' + q(PROBLEM_TO) + '&subject=' + q(PROBLEM_SUBJ) + '&body=' + q(t);
+  return 'mailto:' + PROBLEM_TO + '?subject=' + q(PROBLEM_SUBJ) + '&body=' + q(t);
+}
 function helpButtons(){
-  return '<div class="helpbtns"><a class="btn btn-sm" data-problem href="' + esc(problemMailto()) + '" target="_blank" rel="noopener">I found a problem</a>' +
+  return '<div class="helpbtns"><button type="button" class="btn btn-sm" data-problem>I found a problem</button>' +
     '<button type="button" class="btn btn-sm" data-support>Support the project</button></div>';
 }
 function supportLink(url, label, sub){
@@ -9841,7 +9871,12 @@ function openSupport(){
 function closeSupport(){ var el = $('supportPanel'); if(el) el.remove(); }
 document.addEventListener('click', function(e){
   var t = e.target.closest ? e.target : null; if(!t) return;
-  var pb = t.closest('[data-problem]'); if(pb){ pb.href = problemMailto(); return; }
+  if(t.closest('[data-problem]')){ e.preventDefault(); openProblem(); return; }
+  var ps = t.closest('[data-probsend]'); if(ps){ ps.href = problemHref(ps.getAttribute('data-probsend')); var n = $('probNote'); if(n) n.textContent = ps.getAttribute('data-probsend') === 'mail' ? 'If no email app opens, use Copy report and paste it into an email to ' + PROBLEM_TO + '.' : ''; return; }
+  if(t.closest('[data-probcopy]')){ var v = ($('probText') || {}).value || ''; var nt = $('probNote');
+    var done = function(){ if(nt) nt.textContent = 'Copied. Paste it into an email to ' + PROBLEM_TO + '.'; };
+    try{ navigator.clipboard.writeText(PROBLEM_SUBJ + '\n\n' + v).then(done, function(){ var ta = $('probText'); ta.select(); document.execCommand('copy'); done(); }); }catch(err){ var ta2 = $('probText'); ta2.select(); try{ document.execCommand('copy'); }catch(e2){} done(); }
+    return; }
   if(t.closest('[data-support]')){ e.preventDefault(); openSupport(); return; }
   if(t.closest('[data-supclose]') || t.id === 'supportPanel'){ closeSupport(); }
 });
