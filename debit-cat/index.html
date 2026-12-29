@@ -3528,14 +3528,7 @@ function setSaveItems(on){
   [].forEach.call($('saveMenu').querySelectorAll('[data-save]'), function(b){ b.disabled = !on; });
 }
 setSaveItems(false);
-if(window.claude && window.claude.use){
-  window.claude.use('downloads').then(function(d){
-    if(!d) return;
-    DOWNLOADS = d;
-    setSaveItems(true);
-  }).catch(function(){});
-} else {
-  /* on the website: save through the browser's own download */
+/* save through the browser's own download; inside Claude, Claude's save replaces this */
   DOWNLOADS = { save: function(o){
     return new Promise(function(resolve, reject){
       try{
@@ -3550,7 +3543,9 @@ if(window.claude && window.claude.use){
       }catch(e){ reject(e); }
     });
   } };
-  setSaveItems(true);
+setSaveItems(true);
+if(window.claude && window.claude.use){
+  window.claude.use('downloads').then(function(d){ if(d) DOWNLOADS = d; }).catch(function(){});
 }
 document.addEventListener('click', function(e){
   var w = e.target.closest ? e.target.closest('.menuwrap') : null;
